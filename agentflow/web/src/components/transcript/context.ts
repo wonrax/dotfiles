@@ -1,0 +1,7 @@
+import { createContext } from "react";
+import type { BgTask } from "./parse";
+
+/** opens a subagent or background task in the side sheet; absent where nothing can show one */
+export const OpenBgTask = createContext<((task: BgTask) => void) | null>(null);
+/** the tasks of the visit a transcript is rendering, for a call to find the one it started */
+export const VisitTasks = createContext<BgTask[] | null>(null);
