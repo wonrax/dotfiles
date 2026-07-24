@@ -40,6 +40,7 @@ in
     ../../nixos/core
     inputs.mdproxy-nix.nixosModules.default
     ./rex.nix
+    ../../agentflow/nixos.nix
   ];
 
   wsl = {

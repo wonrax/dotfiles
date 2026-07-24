@@ -1,0 +1,188 @@
+// The daemon's records as the dashboard reads them; mirrors src/model.ts.
+
+export type TaskStatus = "starting" | "running" | "waiting" | "succeeded" | "failed" | "stopped";
+export type WaitReason = "event" | "timer" | "human" | "budget" | "slot" | "blocked";
+export type NodeExec = "shell" | "claude" | "codex" | "copilot" | "wait";
+
+export interface WaitTrigger { kind: string; label: string }
+export interface WaitSpec {
+  on?: WaitTrigger[];
+  after?: { min: string; max?: string; factor?: number; label?: string };
+  settle?: string;
+  ask?: string;
+  poke?: string;
+}
+export type OutcomeContract =
+  | { kind: "pattern"; pattern: string; map: Record<string, string>; fallback?: string }
+  | {
+    kind: "schema";
+    // deno-lint-ignore no-explicit-any
+    schema: any;
+    label: string;
+    map?: Record<string, string>;
+    fallback?: string;
+  };
+
+export interface WorkflowNode {
+  id: string;
+  label?: string;
+  description?: string;
+  type?: "agent" | "shell" | "review";
+  run?: string;
+  exec?: NodeExec;
+  wait?: WaitSpec;
+  session?: string;
+  followUp?: string;
+  model?: string;
+  effort?: string;
+  outcome?: OutcomeContract;
+  accepts?: string[];
+  maxVisits?: number;
+  effects?: "workspace" | "external";
+}
+export interface WorkflowEdge { from: string; to: string; when?: string }
+export interface WorkflowDef {
+  name: string;
+  description?: string;
+  start?: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+}
+
+export interface LlmStats {
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  costUsd?: number;
+  turns?: number;
+  subagents?: number;
+  contextTokens?: number;
+  contextWindow?: number;
+  contextPct?: number;
+  apiMs?: number;
+  idleCompactUsd?: number;
+}
+
+export interface NodeRun {
+  node: string;
+  visit: number;
+  /** every event seq rendered into this run's prompt */
+  received?: number[];
+  /** inclusive seq range of the same, all that runs from before `received` recorded */
+  events?: [number, number];
+  status: string;
+  startedAt: string;
+  finishedAt?: string;
+  exitCode?: number;
+  output: string;
+  prompt?: string;
+  lastOutputAt?: string;
+  llm?: LlmStats;
+}
+
+export interface Escalation {
+  seq: number;
+  at: string;
+  from: string;
+  message: string;
+  refs?: string[];
+  block?: boolean;
+  resolved?: { at: string; by: string };
+}
+
+export interface WaitState {
+  node: string;
+  reason: WaitReason;
+  since: string;
+  until?: string;
+  ask?: string;
+}
+
+export interface RepoCheckout {
+  name: string;
+  path: string;
+  vcs: string;
+  workspace?: string;
+  base?: string;
+  baseCommit?: string;
+}
+
+export interface ExposedMount {
+  source: string;
+  at: string;
+  rw: boolean;
+  kind: "workspace" | "repo" | "mount" | "agent-config" | "transcripts" | "nix" | "cache" | "docker" | "dind";
+}
+export interface Exposure {
+  image: string;
+  mounts: ExposedMount[];
+  env: string[];
+  privileged: boolean;
+}
+
+export interface TaskRecord {
+  id: string;
+  createdAt: string;
+  status: TaskStatus;
+  // deno-lint-ignore no-explicit-any
+  request: Record<string, any> & { task: string; title?: string };
+  workflow: WorkflowDef;
+  container?: string;
+  vcs?: string;
+  workspace?: string;
+  base?: string;
+  baseCommit?: string;
+  repos?: RepoCheckout[];
+  setupExit?: number;
+  exposure?: Exposure;
+  cwd?: string;
+  sessions: Record<string, unknown>;
+  runs: NodeRun[];
+  meta: Record<string, string>;
+  checkpoint?: { node: string };
+  escalations?: Escalation[];
+  wait?: WaitState;
+  stoppedBy?: string;
+  seq: number;
+  error?: string;
+}
+
+export interface TaskEvent {
+  seq: number;
+  at: string;
+  kind: string;
+  message: string;
+  to?: string | string[];
+  refs?: string[];
+  key?: string;
+  urgent?: boolean;
+  from?: string;
+  node?: string;
+  visit?: number;
+}
+
+export interface TaskSummary {
+  id: string;
+  title?: string;
+  task: string;
+  repo?: string;
+  repos?: string[];
+  status: TaskStatus;
+  key?: string;
+  parent?: string;
+  waitingOn?: WaitReason;
+  waitUntil?: string;
+  ask?: string;
+  attention?: { open: number; blocking: boolean; latest: string; from: string };
+  createdAt: string;
+  updatedAt: string;
+  activeNode?: string;
+  completedNodes: number;
+  totalNodes: number;
+  costUsd: number;
+  pr?: string;
+  container?: boolean;
+  workspace?: boolean;
+}
