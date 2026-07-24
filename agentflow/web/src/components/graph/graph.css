@@ -1,0 +1,21 @@
+/* the edge into the node that is running now walks toward it */
+.af-edge-active {
+  animation: af-edge-walk 0.9s linear infinite;
+}
+@keyframes af-edge-walk {
+  to { stroke-dashoffset: -20; }
+}
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--st-run) 28%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--st-run) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-edge-active { animation: none; }
+}
+/* React Flow's own chrome, on the app's tokens */
+.af-graph .react-flow__node { cursor: pointer; }
+.af-graph .react-flow__node.dragging { cursor: grabbing; }
+.af-graph .react-flow__pane { cursor: default; }
+.af-graph .react-flow__pane.dragging { cursor: grabbing; }
+.af-graph .react-flow__edgelabel-renderer { z-index: 1; }
+.af-graph .react-flow__background { color: color-mix(in oklab, var(--muted-foreground) 35%, transparent); }

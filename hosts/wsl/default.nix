@@ -39,6 +39,7 @@ in
     inputs.nixos-wsl.nixosModules.default
     ../../nixos/core
     ./rex.nix
+    ../../agentflow/nixos.nix
   ];
 
   wsl = {

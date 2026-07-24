@@ -1,4 +1,6 @@
 {
+  config,
+  lib,
   pkgs,
   home-manager,
   user,
@@ -59,16 +61,11 @@ let
   starshipLogPath = "/tmp/starship-prompt.log";
 
   musubiLogPath = "/tmp/musubi.log";
-  # Log files to rotate and their max line counts
-  logsToRotate = {
-    "${starshipLogPath}" = 1000;
-    "${musubiLogPath}" = 5000;
-  };
 
   rotateLog = pkgs.writeScript "rotate-logs.nu" ''
     #!${pkgs.nushell}/bin/nu
 
-    let logs = '${builtins.toJSON logsToRotate}' | from json
+    let logs = '${builtins.toJSON config.dotfiles.rotateLogs}' | from json
 
     $logs | transpose path lines | each {|row|
       if ($row.path | path exists) {
@@ -103,7 +100,20 @@ in
   imports = [
     home-manager.darwinModules.home-manager
     ./home/hermes-mac
+    ./agentflow/darwin.nix
+    {
+      # Log files the daily rotate-logs agent trims, and the lines each keeps.
+      # Modules beside the services that write them add their own (agentflow).
+      options.dotfiles.rotateLogs = lib.mkOption {
+        type = lib.types.attrsOf lib.types.int;
+        default = { };
+      };
+    }
   ];
+  dotfiles.rotateLogs = {
+    "${starshipLogPath}" = 1000;
+    "${musubiLogPath}" = 5000;
+  };
   home-manager.useUserPackages = true;
   home-manager.useGlobalPkgs = true;
   home-manager.extraSpecialArgs = {
@@ -120,16 +130,19 @@ in
       "${pkgs._1password-gui}/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
   };
 
-  environment.systemPackages = with pkgs; [
-    google-chrome
-    boring-notch
-    raycast
-    monitorcontrol
-    orbstack
-    jetbrains.datagrip
-    obsidian
-    _1password-gui
-  ];
+  environment.systemPackages = (
+    with pkgs;
+    [
+      google-chrome
+      boring-notch
+      raycast
+      monitorcontrol
+      orbstack
+      jetbrains.datagrip
+      obsidian
+      _1password-gui
+    ]
+  );
 
   # Starship prompt daemon (session tracking & media info)
   launchd.user.agents.starship-daemon = {
