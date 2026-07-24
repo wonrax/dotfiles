@@ -32,11 +32,18 @@ let
     jj-musubi = "${pkgs.jj-musubi}/share/jj-musubi/skills/jj-musubi";
   };
   mkSkillLinks =
-    root:
+    root: extra:
     lib.listToAttrs (
       map (name: lib.nameValuePair "${root}/${name}" (mkAgentLink "skills/${name}")) ownSkills
     )
-    // lib.mapAttrs' (name: src: lib.nameValuePair "${root}/${name}" { source = src; }) packagedSkills;
+    // lib.mapAttrs' (name: src: lib.nameValuePair "${root}/${name}" { source = src; }) packagedSkills
+    // lib.mapAttrs' (
+      name: path:
+      lib.nameValuePair "${root}/${name}" {
+        source = config.lib.file.mkOutOfStoreSymlink path;
+        recursive = true;
+      }
+    ) extra;
   onePassPath =
     if pkgs.stdenv.isDarwin then
       "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
@@ -79,11 +86,29 @@ in
     ./nushell.nix
     ./starship
     ./zoxide.nix
-    {
-      home.file =
-        mkSkillLinks ".claude/skills" // mkSkillLinks ".agents/skills" // mkSkillLinks ".dsh/skills";
-      xdg.configFile = mkSkillLinks "opencode/skills";
-    }
+    (
+      { config, ... }:
+      let
+        extra = config.dotfiles.extraSkills;
+      in
+      {
+        # Skills that belong to something only some hosts run (agentflow) live
+        # beside that thing and are registered by its module, so a host without
+        # it never sees the skill.
+        options.dotfiles.extraSkills = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+          description = "Skill name -> absolute path of a skill dir, linked live like .config/agents/skills.";
+        };
+        config = {
+          home.file =
+            mkSkillLinks ".claude/skills" extra
+            // mkSkillLinks ".agents/skills" extra
+            // mkSkillLinks ".dsh/skills" extra;
+          xdg.configFile = mkSkillLinks "opencode/skills" extra;
+        };
+      }
+    )
   ];
 
   xdg.configFile.nvim = {
