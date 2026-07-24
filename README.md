@@ -1,6 +1,6 @@
 # wonrax's dotfiles
 
-Nix configuration for my NixOS machines and Macs.
+Nix configuration for my NixOS machines and Macs, plus a few things I build for myself.
 
 | Path | What's in it |
 | --- | --- |
@@ -10,6 +10,7 @@ Nix configuration for my NixOS machines and Macs.
 | `lib/` | `mkHost`, which builds every machine, and the deploy-rs setup. |
 | `pkgs/` | Packages that aren't in nixpkgs, and the overlay. |
 | `.config/` | Config files that are linked rather than generated, so edits apply without a switch. |
+| `agentflow/` | A project with its own README. |
 
 The repository has to be cloned to `~/.dotfiles`, since the links into `.config/` point there.
 

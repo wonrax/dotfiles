@@ -162,6 +162,8 @@
         deploy-pumpkin = deploy.mkApp pkgs "pumpkin";
         deploy-yorgos = deploy.mkApp pkgs "yorgos";
       });
+
+      devShells = forAllSystems (pkgs: import ./devshells.nix { inherit pkgs; });
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
     };
 }

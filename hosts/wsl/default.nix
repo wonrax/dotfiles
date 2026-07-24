@@ -27,6 +27,7 @@ in
     ../../profiles/personal.nix
     ../../features/onepassword/wsl.nix
     ./rex.nix
+    ../../agentflow/nixos.nix
   ];
 
   wsl = {

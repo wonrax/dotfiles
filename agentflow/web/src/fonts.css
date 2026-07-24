@@ -1,0 +1,24 @@
+/*
+ * Geist and Geist Mono, whole, from Vercel's `geist` package. fontsource's
+ * subsets drop most of the Arrows block (→ fell back to a system font), and
+ * one variable file per family is simpler than a face per subset anyway.
+ *
+ * The mono face is set at 90%: its x-height matches Geist, but its glyphs run
+ * 25% wider, so at the same pixel size code reads larger than the prose beside it.
+ */
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2) format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Geist Mono Adjusted";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 90%;
+  src: url(../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2) format("woff2-variations");
+}

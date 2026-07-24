@@ -7,6 +7,7 @@
 }:
 {
   imports = [
+    ../agentflow/darwin.nix
     ../features/log-rotation/darwin.nix
     ../features/musubi/darwin.nix
     ../features/onepassword/darwin.nix
