@@ -1,8 +1,7 @@
 # Claude Desktop for Linux, vendored from nixpkgs PR #537215 with the version
 # bumped to the latest apt release. Delete this file and switch to the nixpkgs
-# package once the PR lands. Last checked 2026-09-26: PR still open at
-# 1.26832.0 with one approval, no committer review and no commits since Aug 10.
-# The expression still applies unchanged across upstream's 1.x -> 2.x jump.
+# package once the PR lands. Last checked 2026-12-27: PR still open at 4.4212.0.
+# 20.x only needed pipewire added on top of the version bump.
 #
 # Deviations from the PR:
 # - Cowork VM support stripped (qemu, OVMF, virtiofsd, app.asar path patching
@@ -74,6 +73,9 @@
   ### For desktop notifications
   libnotify,
 
+  ### Linked by the bundled claude-native module
+  pipewire,
+
   ### For extensions
   python3,
   nodejs,
@@ -100,18 +102,18 @@ let
 
   unwrapped = stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "claude-desktop";
-    version = "2.7032.0";
+    version = "20.3155.1";
 
     src =
       if stdenvNoCC.hostPlatform.system == "x86_64-linux" then
         fetchurl {
           url = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_${finalAttrs.version}_amd64.deb";
-          hash = "sha256-Hn9FBLylsvay08QSPRRdcnZH538u4tBGhQcR5h59exE=";
+          hash = "sha256-tBgsN6OKmKSLSODVePSlr5fsaZT53FkKNIfuDsQnaoI=";
         }
       else if stdenvNoCC.hostPlatform.system == "aarch64-linux" then
         fetchurl {
           url = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_${finalAttrs.version}_arm64.deb";
-          hash = "sha256-bcp5+kyLZSZ3gLVGDGJxWYUuLfoq0BHQOgSI978ibsM=";
+          hash = "sha256-cgl464rlQfIKla+iNdq66eW9p1ESd1v525/yB5ScqUg=";
         }
       else
         throw "Unsupported system: ${stdenvNoCC.hostPlatform.system}";
@@ -157,6 +159,9 @@ let
 
       ### For desktop notifications
       libnotify
+
+      ### Linked by the bundled claude-native module
+      pipewire
 
       ### For extensions
       python3

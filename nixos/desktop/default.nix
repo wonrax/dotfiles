@@ -48,10 +48,15 @@
       # pkgs/claude-desktop.nix for the quirks (keyring, FHS, no Cowork).
       (pkgs.callPackage ../../pkgs/claude-desktop.nix { })
 
-      # Vendored from nixpkgs PR #551713 until it lands; see the header of
-      # pkgs/chatgpt-desktop.nix for the quirks (SIGILL asar patch, writable
-      # plugin cache, keyring). Built from unstable so codex stays fresh.
-      (unstablePkgs.callPackage ../../pkgs/chatgpt-desktop.nix { })
+      # From unstable so the app and codex stay fresh. Electron only auto-detects
+      # a keyring backend on GNOME/KDE, so under niri it silently falls back to
+      # the plaintext store unless the backend is forced.
+      (unstablePkgs.chatgpt.overrideAttrs (old: {
+        postFixup = old.postFixup + ''
+          wrapProgram "$out/bin/chatgpt" \
+            --add-flags "--password-store=gnome-libsecret"
+        '';
+      }))
 
       alsa-utils # alsamixer
 
