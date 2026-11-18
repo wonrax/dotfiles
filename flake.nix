@@ -112,6 +112,11 @@
       url = "github:wonrax/diffui";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+
+    # Work NixOS config, imported as a single module by hosts/wsl. Only that
+    # host uses it, and inputs are fetched lazily, so other hosts evaluate
+    # fine without the folder.
+    mdproxy-nix.url = "git+file:///home/wonrax/work/sfg/mdproxy-nix";
   };
 
   outputs =

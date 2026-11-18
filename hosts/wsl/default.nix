@@ -38,6 +38,7 @@ in
   imports = [
     inputs.nixos-wsl.nixosModules.default
     ../../nixos/core
+    inputs.mdproxy-nix.nixosModules.default
     ./rex.nix
   ];
 

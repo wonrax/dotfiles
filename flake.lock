@@ -1,5 +1,23 @@
 {
   "nodes": {
+    "agent": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794999828,
+        "narHash": "sha256-1n9SMuelVIonsfvWGAfBriNkSasWu35C9umXhx8TMwI=",
+        "ref": "refs/heads/development",
+        "rev": "49bdb22bed5af712695e46b344813a3edc0a6f6f",
+        "revCount": 675,
+        "submodules": true,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-agent"
+      },
+      "original": {
+        "submodules": true,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-agent"
+      }
+    },
     "autolith": {
       "inputs": {
         "crane": "crane",
@@ -20,6 +38,40 @@
         "type": "github"
       }
     },
+    "connector": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794999451,
+        "narHash": "sha256-nyVSBNoNBkKTeuL9YAVRXiD1tKH4CyLm4y27Z7HIllQ=",
+        "ref": "refs/heads/development",
+        "rev": "2dc0ee9716618c79be10400536bb51c0745bc599",
+        "revCount": 275,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-connector"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-connector"
+      }
+    },
+    "controller": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795014200,
+        "narHash": "sha256-SfNZ3J9RP+F7cKogse0eEyQVOpC+uqaCJd52qSdqHEw=",
+        "ref": "refs/heads/development",
+        "rev": "04fd53471fb247468ef7844ca97aa7042874d52d",
+        "revCount": 1150,
+        "submodules": true,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-controller"
+      },
+      "original": {
+        "submodules": true,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-controller"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1791754810,
@@ -36,6 +88,21 @@
       }
     },
     "crane_2": {
+      "locked": {
+        "lastModified": 1794962885,
+        "narHash": "sha256-zrweT2tXbcWiJMACOhOr2eYFJKVa6g59ouRaZ3BS5Do=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "95e62def851e9d650f0eab63cb4f59a3306e20bd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "crane_3": {
       "locked": {
         "lastModified": 1785782307,
         "narHash": "sha256-MPaRdVkf6zZP5fCPxYCi8Dr4pZzgmXzg8T9nVEbp3Mw=",
@@ -191,6 +258,22 @@
         "owner": "AvengeMedia",
         "repo": "dms-plugin-registry",
         "type": "github"
+      }
+    },
+    "fe": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794999861,
+        "narHash": "sha256-RePRycu0aAEbWH8jeYA+Kj1H/EFMB/mGA0RAQ54wou8=",
+        "ref": "refs/heads/development",
+        "rev": "011c85244a1d464ff48b929bcc7f2b5a82d6781f",
+        "revCount": 665,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-fe"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-fe"
       }
     },
     "fenix": {
@@ -544,9 +627,36 @@
         "type": "github"
       }
     },
+    "mdproxy-nix": {
+      "inputs": {
+        "agent": "agent",
+        "connector": "connector",
+        "controller": "controller",
+        "crane": "crane_2",
+        "fe": "fe",
+        "nixpkgs": "nixpkgs_3",
+        "private": "private",
+        "proto": "proto",
+        "rust-overlay": "rust-overlay",
+        "tunnel": "tunnel",
+        "worker": "worker"
+      },
+      "locked": {
+        "lastModified": 1795412334,
+        "narHash": "sha256-g7Wfkp//whOPVCac7SpIs674IlIA6sWFn5ETEIsFtA8=",
+        "rev": "4489401c66fb8bb9d4251326bb0a423bb8a586cc",
+        "revCount": 7,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-nix"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-nix"
+      }
+    },
     "minegrub-theme": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
         "lastModified": 1794562090,
@@ -687,7 +797,7 @@
     },
     "nixos-hardware": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_5"
       },
       "locked": {
         "lastModified": 1794906521,
@@ -855,6 +965,22 @@
     },
     "nixpkgs_3": {
       "locked": {
+        "lastModified": 1794890597,
+        "narHash": "sha256-lME2lHoDHAaSHP3/okgiVoJ0icVEvsQH8LeU3We7tcc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "04906337b6d53e8bb0eaf0470ae9f070a4d4eb55",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
         "lastModified": 1689850295,
         "narHash": "sha256-fUYf6WdQlhd2H+3aR8jST5dhFH1d0eE22aes8fNIfyk=",
         "owner": "NixOS",
@@ -869,7 +995,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_5": {
       "locked": {
         "lastModified": 1789546076,
         "narHash": "sha256-vWkSk5bbfTqdtMoSgD9FshACO8JCvXTFi+3cqEp0mH0=",
@@ -882,7 +1008,7 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_6": {
       "locked": {
         "lastModified": 1794872590,
         "narHash": "sha256-E+XLAfnC7+bdr4qlEgRv6cdGmiqTU5oeFNKCha7epqQ=",
@@ -917,6 +1043,35 @@
         "owner": "brizzbuzz",
         "repo": "opnix",
         "type": "github"
+      }
+    },
+    "private": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795412285,
+        "narHash": "sha256-iyym353FV+cItiof1JBGSvCxYrZ5YrIz/4orGR3Js9c=",
+        "path": "/home/wonrax/work/sfg/mdproxy-nix/private",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/wonrax/work/sfg/mdproxy-nix/private",
+        "type": "path"
+      }
+    },
+    "proto": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794290972,
+        "narHash": "sha256-N+PJb5MSMhnXt769L6yaNb/lb4QTUt+VKf1L/0S4WPc=",
+        "ref": "refs/heads/development",
+        "rev": "95a58b9e991cfd62f5b422dae5b867d34fff49f3",
+        "revCount": 78,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-proto"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-proto"
       }
     },
     "pyproject-build-systems": {
@@ -1019,6 +1174,7 @@
         "dms-plugin-registry": "dms-plugin-registry",
         "hermes-agent": "hermes-agent",
         "home-manager": "home-manager_2",
+        "mdproxy-nix": "mdproxy-nix",
         "minegrub-theme": "minegrub-theme",
         "minegrub-world-sel-theme": "minegrub-world-sel-theme",
         "niri": "niri",
@@ -1026,7 +1182,7 @@
         "nix": "nix",
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_5",
+        "nixpkgs": "nixpkgs_6",
         "nixpkgs-neovim": "nixpkgs-neovim",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nixpkgs-vlc": "nixpkgs-vlc",
@@ -1051,6 +1207,27 @@
         "owner": "rust-lang",
         "ref": "nightly",
         "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "mdproxy-nix",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794995857,
+        "narHash": "sha256-XWidHsxcg0iQuGea4URxcPV3rY+dB595L3Xs2xFrsPo=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "6b05b928a40211beecaaa294e6f719aa2145a2a8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
         "type": "github"
       }
     },
@@ -1152,6 +1329,22 @@
         "type": "github"
       }
     },
+    "tunnel": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794999532,
+        "narHash": "sha256-3QE7pXqFz1tdKS9FENfbi9kwLipvDfR0i3unCUnxzl0=",
+        "ref": "refs/heads/development",
+        "rev": "aab451782566c1d2756f88f6d3f028fd9187e946",
+        "revCount": 111,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-tunnel"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-tunnel"
+      }
+    },
     "utils": {
       "inputs": {
         "systems": "systems"
@@ -1195,6 +1388,22 @@
         "type": "github"
       }
     },
+    "worker": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794999507,
+        "narHash": "sha256-cfhkbgVe0WnjlU9K3e0Pm0lTCypyk2B4NzOjFgT43sU=",
+        "ref": "refs/heads/development",
+        "rev": "bb11bd8ccec65f7b2fe0f653b50223ed0dd90784",
+        "revCount": 580,
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-worker"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/wonrax/work/sfg/mdproxy-worker"
+      }
+    },
     "xremap": {
       "flake": false,
       "locked": {
@@ -1214,7 +1423,7 @@
     },
     "xremap-flake": {
       "inputs": {
-        "crane": "crane_2",
+        "crane": "crane_3",
         "flake-parts": "flake-parts_4",
         "nixpkgs": [
           "nixpkgs"
