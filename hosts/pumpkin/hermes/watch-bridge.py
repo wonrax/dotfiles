@@ -68,14 +68,15 @@ TOKEN = load_or_create_token()
 TG_BOT_TOKEN = load_tg_bot_token()
 
 
-def mirror_to_telegram(prompt_text: str, reply_text: str, device: str = "") -> None:
+def mirror_to_telegram(prompt_text: str, reply_text: str = "", device: str = "") -> None:
     if not TELEGRAM_CHAT_ID or not TG_BOT_TOKEN:
         return
     label = f"⚡ shortcut ({device})" if device else "⚡ shortcut"
+    body = f"{label}: {prompt_text}\n\n{reply_text}" if reply_text else f"{label}: {prompt_text}"
     payload = json.dumps(
         {
             "chat_id": TELEGRAM_CHAT_ID,
-            "text": f"{label}: {prompt_text}\n\n{reply_text}",
+            "text": body,
         }
     ).encode("utf-8")
     req = urllib.request.Request(
@@ -164,11 +165,20 @@ class WatchHandler(BaseHTTPRequestHandler):
                 timeout=90,
             )
 
+        resumed = False
         try:
             with HERMES_LOCK:
                 sid = resolve_active_session_id()
+                if sid:
+                    resumed = True
+                    threading.Thread(
+                        target=mirror_to_telegram,
+                        args=(text, "", device),
+                        daemon=True,
+                    ).start()
                 proc = run_hermes(sid)
                 if sid and proc.returncode != 0 and "No session found" in (proc.stderr or ""):
+                    resumed = False
                     proc = run_hermes("")
         except subprocess.TimeoutExpired:
             self._send(504, "timed out waiting for hermes\n")
@@ -184,11 +194,12 @@ class WatchHandler(BaseHTTPRequestHandler):
             return
 
         final_reply = reply or "(empty reply)"
-        threading.Thread(
-            target=mirror_to_telegram,
-            args=(text, final_reply, device),
-            daemon=True,
-        ).start()
+        if not resumed:
+            threading.Thread(
+                target=mirror_to_telegram,
+                args=(text, final_reply, device),
+                daemon=True,
+            ).start()
         self._send(200, final_reply + "\n")
 
     def log_message(self, fmt: str, *args: object) -> None:
