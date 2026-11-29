@@ -152,12 +152,10 @@ class WatchHandler(BaseHTTPRequestHandler):
         )
 
         def run_hermes(session_id: str) -> subprocess.CompletedProcess[str]:
-            cmd = [HERMES_BIN]
             if session_id:
-                cmd.extend(["--resume", session_id])
+                cmd = [HERMES_BIN, "chat", "-Q", "--resume", session_id, "-q", prompt]
             else:
-                cmd.extend(["--reasoning", "low"])
-            cmd.extend(["-z", prompt])
+                cmd = [HERMES_BIN, "--reasoning", "low", "-z", prompt]
             return subprocess.run(
                 cmd,
                 cwd=str(WORKSPACE),
