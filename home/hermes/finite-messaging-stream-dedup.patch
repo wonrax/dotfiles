@@ -1,0 +1,15 @@
+--- a/gateway/run_turn.py
++++ b/gateway/run_turn.py
+@@ -1914,6 +1914,10 @@
+         success, not content: a mismatch with the recorded turn-final payload never suppresses."""
+         from gateway.session_finite import finite_turn_required
+         _sc, source, session_key = turn_ctx.stream_consumer_holder[0], turn_ctx.source, turn_ctx.session_key
+-        if not isinstance(response, dict) or response.get("failed") or finite_turn_required() is True:
++        if not isinstance(response, dict) or response.get("failed"):
++            return
++        if finite_turn_required() is True and (
++            _sc is None or getattr(getattr(source, "platform", None), "value", None) == "local"
++        ):
+             return
+         _final = response.get("final_response") or ""
+         _is_empty_sentinel = not _final or _final == "(empty)"
