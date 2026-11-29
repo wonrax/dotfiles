@@ -8,7 +8,10 @@ pkgs.buildNpmPackage {
   };
   npmDepsHash = "sha256-VTM3YudpBlsK3S8kV0uzjTUoyJVx6m80ETAAnRQeL7s=";
   dontNpmBuild = true;
-  patches = [ ./moneylover-auth-refresh.patch ];
+  patches = [
+    ./moneylover-auth-refresh.patch
+    ./moneylover-categories-list-all.patch
+  ];
   postPatch = ''
     cp ${./test_moneylover_auth.mjs} tests/auth-refresh.mjs
   '';

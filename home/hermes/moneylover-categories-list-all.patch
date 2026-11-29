@@ -1,0 +1,25 @@
+diff --git a/src/moneyloverClient.js b/src/moneyloverClient.js
+--- a/src/moneyloverClient.js
++++ b/src/moneyloverClient.js
+@@ -124,12 +124,15 @@ export class MoneyloverClient {
+   }
+ 
+   async getCategories(walletId) {
+-    const form = new URLSearchParams();
+-    form.set('walletId', ensureString(walletId, 'walletId'));
+-    return this.#post('/category/list', {
+-      body: form.toString(),
+-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+-    });
++    const id = ensureString(walletId, 'walletId');
++    // /category/list returns wallet-scoped IDs that cause /transaction/add to
++    // hang until Cloudflare 524; /category/list-all returns write-accepted IDs.
++    const categories = (await this.#post('/category/list-all')) ?? [];
++    if (!Array.isArray(categories)) {
++      return categories;
++    }
++    const scoped = categories.filter(cat => cat?.account === id);
++    return scoped.length > 0 ? scoped : categories;
+   }
+ 
+   async getTransactions(walletId, startDate, endDate) {
