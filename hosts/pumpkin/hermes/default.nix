@@ -36,6 +36,7 @@ in
     services = [
       "hermes-agent"
       "hermes-backend"
+      "hermes-watch-bridge"
     ];
   };
 
@@ -150,7 +151,51 @@ in
     });
   '';
 
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9119 ];
+  systemd.services.hermes-watch-bridge = {
+    description = "Tailscale HTTP bridge for Apple Shortcuts -> Hermes";
+    wantedBy = [ "multi-user.target" ];
+    after = [
+      "network-online.target"
+      "tailscaled.service"
+      "opnix-secrets.service"
+    ];
+    wants = [
+      "network-online.target"
+      "opnix-secrets.service"
+    ];
+    environment = {
+      HOME = "/var/lib/hermes";
+      HERMES_HOME = "/var/lib/hermes/.hermes";
+      WATCH_BRIDGE_HOST = "0.0.0.0";
+      WATCH_BRIDGE_PORT = "8787";
+      WATCH_BRIDGE_TG_CHAT_ID = telegramGroupId;
+      WATCH_BRIDGE_SESSION_KEY = "agent:main:telegram:group:${telegramGroupId}:1";
+      WATCH_BRIDGE_HERMES_BIN = "${common.package}/bin/hermes";
+    };
+    path = [
+      pkgs.python3
+      common.package
+      config.nix.package
+      pkgs.chromium
+    ] ++ common.extraPackages;
+    serviceConfig = {
+      User = "hermes";
+      Group = "hermes";
+      WorkingDirectory = "/var/lib/hermes/workspace";
+      EnvironmentFile = [
+        "-${config.services.onepassword-secrets.secretPaths.hermesAgentEnv}"
+        "/var/lib/hermes/mac-node.env"
+      ];
+      ExecStart = "${pkgs.python3}/bin/python3 ${./watch-bridge.py}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
+
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
+    9119
+    8787
+  ];
 
   # Pin the flake registry's `nixpkgs` to the system's nixpkgs so the agent's
   # ephemeral `nix run nixpkgs#...` invocations resolve to the already-cached
