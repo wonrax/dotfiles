@@ -137,6 +137,10 @@ let
         # stale within a week, which produced a pointer-only USER.md.
         patch -p1 < ${./memory-profile-prompts.patch}
         patch -p1 < ${./memory-matched-entry-schema.patch}
+        # Finite turns (`chat -q`) resumed onto a messaging session (Telegram)
+        # still stream via the platform StreamConsumer; don't skip already_sent
+        # suppression there or the gateway delivers the final reply twice.
+        patch -p1 < ${./finite-messaging-stream-dedup.patch}
         mkdir -p $out/${hermesBasePackage.python.sitePackages}
         cp -R . $out/${hermesBasePackage.python.sitePackages}
         install -Dm644 tests/agent/test_idle_compaction_reference.py \
