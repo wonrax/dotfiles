@@ -6,7 +6,9 @@ local definitions = {}
 local foreground = "zsh"
 local focused_dir
 local current_ctx
+local calls, call_result = {}, {}
 rex = {
+  call = function(method, args) table.insert(calls, { method = method, args = args }); return call_result end,
   bind = function(key, name, args) bindings[key] = { name = name, args = args } end,
   unbind = function(key) bindings[key] = nil end,
   bindings = function()
@@ -88,8 +90,23 @@ assert(press("scroll/n")[1].name == "pane.copy_mode.search_again")
 q = press("scroll/ctrl+enter")
 assert(q[#q].args.key == "ctrl+b")
 
-assert(press("tab/tab")[1].name == "client.tab.recent.in_session")
-assert(press("tmux/tab")[2].name == "client.tab.recent.in_session")
+-- ToggleTab steps back through focus history to the last block in another tab.
+-- The current tab comes from the pressed block, not the session's
+-- active_window_id, which another client may have moved.
+view = { session_id = "s", active_window_id = "w3", windows = {
+  { window_id = "w1", layers = { { blocks = { { block_id = "a" } } } } },
+  { window_id = "w2", layers = { { blocks = { { block_id = "b" } } } } },
+  { window_id = "w3", layers = { { blocks = { { block_id = "c" } } } } },
+} }
+calls, call_result = {}, { reversed = true, window_id = "w1" }
+q = press("tab/tab", "b")
+assert(calls[1].method == "focus_history.reverse")
+assert(calls[1].args.session_id == "s" and calls[1].args.not_window_id == "w2")
+assert(q[1].name == "client.tab.goto" and q[1].args.index == 1)
+calls, call_result = {}, { reversed = false }
+q = press("tmux/tab", "b")
+assert(q[1].name == "client.mode.exit_all" and #q == 1 and calls[1].method == "focus_history.reverse")
+call_result = {}
 assert(press("pane/c")[2].name == "pane.rename")
 assert(press("pane/z")[2].name == "client.setting.interface.panes.headers")
 

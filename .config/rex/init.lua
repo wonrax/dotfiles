@@ -424,8 +424,37 @@ for _, item in ipairs({ { "[", -1 }, { "]", 1 } }) do
 end
 for _, key in ipairs({ "left", "up", "h", "k" }) do bind("tab/" .. key, "client.tab.previous") end
 for _, key in ipairs({ "right", "down", "l", "j" }) do bind("tab/" .. key, "client.tab.next") end
-bind("tab/tab", "client.tab.recent.in_session")
-bind("tmux/tab", finish("client.tab.recent.in_session"))
+-- ToggleTab. Clients dropped client.tab.recent.in_session (client.tab.switch is
+-- a picker), so step back through the server's focus history to the most
+-- recent block outside the current tab. The current tab is the one holding
+-- the block the key came from: the session's active_window_id is shared by
+-- every client and can point at a tab this client isn't showing. The client
+-- is then told to show the tab, since it doesn't follow server-side focus.
+local function window_of(view, block_id)
+  for index, window in ipairs(view.windows or {}) do
+    for _, layer in ipairs(window.layers or {}) do
+      for _, block in ipairs(layer.blocks or {}) do
+        if block.block_id == block_id then return window, index end
+      end
+    end
+  end
+end
+local function toggle_tab(leave_mode)
+  return action("zellij_toggle_tab" .. (leave_mode and "_and_leave" or ""), "Go to previous tab", function(ctx)
+    if leave_mode then rex.client.queue("client.mode.exit_all") end
+    local view = check(rex.session.view {})
+    local current = ctx.block_id and window_of(view, ctx.block_id) or active_window(view)
+    local r = check(rex.call("focus_history.reverse", {
+      session_id = ctx.session_id or view.session_id, not_window_id = current and current.window_id,
+    }))
+    if not r.reversed then return end
+    for index, window in ipairs(view.windows or {}) do
+      if window.window_id == r.window_id then rex.client.queue("client.tab.goto", { index = index }) end
+    end
+  end)
+end
+bind("tab/tab", toggle_tab())
+bind("tmux/tab", toggle_tab(true))
 bind("tmux/n", finish("client.tab.next"))
 bind("tmux/p", finish("client.tab.previous"))
 for index = 1, 9 do
