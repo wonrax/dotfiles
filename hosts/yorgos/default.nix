@@ -26,6 +26,7 @@
     ./dont-starve.nix
     ./cadence.nix
     ./send2ereader.nix
+    ./bookorbit.nix
   ];
 
   networking.hostName = "yorgos";
