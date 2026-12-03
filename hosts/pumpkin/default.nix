@@ -74,6 +74,7 @@ in
     ./qui.nix
     ./hermes
     ./rex.nix
+    ./article-extractor.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
