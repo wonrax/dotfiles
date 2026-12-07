@@ -166,6 +166,7 @@
         starship-jj = inputs.starship-jj.packages.${final.stdenv.hostPlatform.system}.default;
         neovim = inputs.nixpkgs-neovim.legacyPackages.${final.stdenv.hostPlatform.system}.neovim;
         diffui = inputs.diffui.packages.${final.stdenv.hostPlatform.system}.default;
+        jj-musubi = final.callPackage ./pkgs/jj-musubi.nix { };
       };
 
       mkDarwin =

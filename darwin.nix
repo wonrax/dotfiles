@@ -58,9 +58,11 @@ let
   # Shared log file for starship prompt daemons
   starshipLogPath = "/tmp/starship-prompt.log";
 
+  musubiLogPath = "/tmp/musubi.log";
   # Log files to rotate and their max line counts
   logsToRotate = {
     "${starshipLogPath}" = 1000;
+    "${musubiLogPath}" = 5000;
   };
 
   rotateLog = pkgs.writeScript "rotate-logs.nu" ''
@@ -158,6 +160,27 @@ in
         PATH = "/etc/profiles/per-user/${user.username}/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin";
         # ensure logs are written immediately without having to fflush in code
         NSUnbufferedIO = "YES";
+      };
+    };
+  };
+
+  # jj-musubi daemon, the declared form of `musubi daemon install`: keeps
+  # joined repos syncing through the hub on pumpkin from login on. Needs the
+  # user's ssh to reach the hub and git for fetches.
+  launchd.user.agents.musubi = {
+    serviceConfig = {
+      ProgramArguments = [
+        "${pkgs.lib.getExe pkgs.jj-musubi}"
+        "daemon"
+      ];
+      KeepAlive = true;
+      RunAtLoad = true;
+      ThrottleInterval = 10;
+      StandardOutPath = musubiLogPath;
+      StandardErrorPath = musubiLogPath;
+      EnvironmentVariables = {
+        HOME = "/Users/${user.username}";
+        PATH = "/etc/profiles/per-user/${user.username}/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin";
       };
     };
   };

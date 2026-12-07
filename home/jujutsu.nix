@@ -67,6 +67,11 @@
           ];
         };
       };
+      # Only affects repos joined to a musubi hive: the daemon snapshots edits
+      # ~5s after a save, so work syncs even if I never ran a jj command before
+      # walking away. Everything snapshotted replicates, so keep secrets
+      # ignored in those repos.
+      musubi.auto-snapshot = true;
       ui = {
         default-command = [ "log" ];
         show-cryptographic-signatures = true;

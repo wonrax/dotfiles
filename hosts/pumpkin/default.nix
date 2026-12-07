@@ -75,6 +75,7 @@ in
     ./hermes
     ./rex.nix
     ./article-extractor.nix
+    ./musubi.nix
   ];
 
   nixpkgs.config.allowUnfree = true;

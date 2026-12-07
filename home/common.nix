@@ -19,12 +19,24 @@ let
     executable = false;
   };
   agentsMd = mkAgentLink "AGENTS.md";
-  agentsSkills = mkAgentLink "skills";
-  # Claude syncs cloud skills into ~/.claude/skills/synced, so that dir has to
-  # stay real and outside the repo; link each of our skills into it instead.
-  claudeSkills = lib.mapAttrs' (
-    name: _: lib.nameValuePair ".claude/skills/${name}" (mkAgentLink "skills/${name}")
-  ) (lib.filterAttrs (name: type: type == "directory") (builtins.readDir ../.config/agents/skills));
+  # Skills are linked one by one rather than as a whole dir, so packaged skills
+  # (from the store) can sit beside our own (live links into the repo). Claude
+  # needs this anyway: it syncs cloud skills into ~/.claude/skills/synced, so
+  # that dir has to stay real and outside the repo. A new skill dir in the repo
+  # shows up after the next switch.
+  ownSkills = lib.attrNames (
+    lib.filterAttrs (name: type: type == "directory") (builtins.readDir ../.config/agents/skills)
+  );
+  packagedSkills = {
+    # Pinned to the same release as the binary, see pkgs/jj-musubi.nix.
+    jj-musubi = "${pkgs.jj-musubi}/share/jj-musubi/skills/jj-musubi";
+  };
+  mkSkillLinks =
+    root:
+    lib.listToAttrs (
+      map (name: lib.nameValuePair "${root}/${name}" (mkAgentLink "skills/${name}")) ownSkills
+    )
+    // lib.mapAttrs' (name: src: lib.nameValuePair "${root}/${name}" { source = src; }) packagedSkills;
   onePassPath =
     if pkgs.stdenv.isDarwin then
       "${config.home.homeDirectory}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
@@ -67,7 +79,11 @@ in
     ./nushell.nix
     ./starship
     ./zoxide.nix
-    { home.file = claudeSkills; }
+    {
+      home.file =
+        mkSkillLinks ".claude/skills" // mkSkillLinks ".agents/skills" // mkSkillLinks ".dsh/skills";
+      xdg.configFile = mkSkillLinks "opencode/skills";
+    }
   ];
 
   xdg.configFile.nvim = {
@@ -125,16 +141,31 @@ in
 
   # Shared agent instructions + skills, fanned out to every tool's config dir.
   # Source lives in .config/agents/ (was .config/opencode/).
-  xdg.configFile."opencode/skills" = agentsSkills;
+  # Skills are fanned out the same way by the mkSkillLinks module in imports.
   xdg.configFile."opencode/AGENTS.md" = agentsMd;
-  home.file.".agents/skills" = agentsSkills;
   home.file.".agents/AGENTS.md" = agentsMd;
   # dsh reads instructions from $DSH_HOME/AGENTS.md then the shared agents root,
   # and skills from $DSH_HOME/skills then the shared agents root.
   home.file.".dsh/AGENTS.md" = agentsMd;
-  home.file.".dsh/skills" = agentsSkills;
   home.file.".codex/AGENTS.md" = agentsMd;
   home.file.".claude/CLAUDE.md" = agentsMd;
+
+  # These skills dirs used to be single links into the repo. Home Manager
+  # doesn't clean such a link up when the new generation turns the path into a
+  # directory: it keeps it and writes the new per-skill links *through* it,
+  # into .config/agents/skills. Drop the old links first. Only links into a
+  # home-manager-files generation are touched. Safe to delete once every
+  # machine has switched past this.
+  home.activation.unlinkOldSkillDirs =
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+      ''
+        for dir in .agents/skills .dsh/skills .config/opencode/skills; do
+          path="$HOME/$dir"
+          if [ -L "$path" ] && [[ "$(readlink "$path")" == /nix/store/*-home-manager-files/* ]]; then
+            run rm $VERBOSE_ARG "$path"
+          fi
+        done
+      '';
 
   home.activation.assertDotfilesLocation =
     lib.hm.dag.entryBefore
@@ -204,6 +235,8 @@ in
       delta
       jq
       diffui
+      # jj live sync through the hub on pumpkin (hosts/pumpkin/musubi.nix)
+      jj-musubi
 
       # .::= Devel =::.
 

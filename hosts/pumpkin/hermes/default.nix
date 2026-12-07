@@ -258,7 +258,10 @@ in
       ];
       # Shared agent skills, copied into the store: the hermes system user
       # can't see the home-manager ~/.agents link.
-      skills.external_dirs = [ "${../../../.config/agents/skills}" ];
+      skills.external_dirs = [
+        "${../../../.config/agents/skills}"
+        "${pkgs.jj-musubi}/share/jj-musubi/skills"
+      ];
       # Deliver cron output as-is, without the "Cronjob Response: <name>
       # (job_id: ...)" header and "To stop or manage this job" footer.
       cron.wrap_response = false;

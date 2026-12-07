@@ -1,4 +1,9 @@
-{ pkgs, user, ... }:
+{
+  pkgs,
+  lib,
+  user,
+  ...
+}:
 let
   fetch-starship-prompt-info = pkgs.writeShellScriptBin "fetch-starship-prompt-info" ''
     ${pkgs.nushell}/bin/nu ${../../home/starship/fetch-starship-prompt-info.nu}
@@ -9,6 +14,24 @@ in
   services.tailscale.enable = true;
   # https://github.com/tailscale/tailscale/issues/4432#issuecomment-1112819111
   networking.firewall.checkReversePath = "loose";
+
+  # jj-musubi daemon, the declared form of `musubi daemon install`. It's what
+  # actually pushes ops to the hub on pumpkin, so it has to be up after a
+  # reboot, not only once some musubi command happens to start it. Needs ssh
+  # to reach the hub and git for fetches it runs on the hive's behalf.
+  systemd.user.services.musubi = {
+    description = "jj-musubi daemon";
+    path = with pkgs; [
+      openssh
+      git
+    ];
+    serviceConfig = {
+      ExecStart = "${lib.getExe pkgs.jj-musubi} daemon";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+    wantedBy = [ "default.target" ];
+  };
 
   # Starship prompt info fetcher (PR reviews, weather, etc.)
   systemd.user.services.fetch-starship-prompt-info = {
