@@ -4,7 +4,9 @@
     enable = true;
     settings = {
       signing = {
-        behavior = "own";
+        # sign at push time only (git.sign-on-push): "own" runs the signer on
+        # every rewrite, and through 1Password each call takes seconds
+        behavior = "drop";
         backend = "ssh";
         key = user.ssh-pub-key;
       };
