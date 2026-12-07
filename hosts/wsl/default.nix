@@ -73,16 +73,25 @@ in
       # with IdentitiesOnly makes the agent sign with that key alone.
       home.file.".ssh/github-personal.pub".text = user.ssh-pub-key;
       home.file.".ssh/github-work.pub".text = work.ssh-pub-key;
+      # The office network sometimes drops an SSH session without closing it,
+      # and a fetch then hangs forever. Fail the connect after 15 s, and an
+      # open session after 30 s without a reply from the server.
       programs.ssh.settings = {
         "github.com" = {
           IdentityFile = "~/.ssh/github-personal.pub";
           IdentitiesOnly = "yes";
+          ConnectTimeout = 15;
+          ServerAliveInterval = 10;
+          ServerAliveCountMax = 3;
         };
         ${work.sshHost} = {
           HostName = "github.com";
           User = "git";
           IdentityFile = "~/.ssh/github-work.pub";
           IdentitiesOnly = "yes";
+          ConnectTimeout = 15;
+          ServerAliveInterval = 10;
+          ServerAliveCountMax = 3;
         };
       };
 
