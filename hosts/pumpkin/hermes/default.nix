@@ -10,6 +10,8 @@
 let
   telegramGroupId = "-1003508166716";
   dashboardUrl = "http://pumpkin:9119";
+  # 8787 belongs to article-extractor (see ../article-extractor.nix).
+  watchBridgePort = 8788;
   dashboardAuthFile = "/var/lib/hermes-dashboard/auth.env";
   common = import ../../../home/hermes/common.nix { inherit inputs pkgs unstablePkgs lib; };
   inherit (common) sessionResetPolicyPlugin claudeSubscriptionPlugin githubCopilotPlugin;
@@ -167,7 +169,7 @@ in
       HOME = "/var/lib/hermes";
       HERMES_HOME = "/var/lib/hermes/.hermes";
       WATCH_BRIDGE_HOST = "0.0.0.0";
-      WATCH_BRIDGE_PORT = "8787";
+      WATCH_BRIDGE_PORT = toString watchBridgePort;
       WATCH_BRIDGE_TG_CHAT_ID = telegramGroupId;
       WATCH_BRIDGE_SESSION_KEY = "agent:main:telegram:group:${telegramGroupId}:1";
       WATCH_BRIDGE_HERMES_BIN = "${common.package}/bin/hermes";
@@ -194,7 +196,7 @@ in
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
     9119
-    8787
+    watchBridgePort
   ];
 
   # Pin the flake registry's `nixpkgs` to the system's nixpkgs so the agent's

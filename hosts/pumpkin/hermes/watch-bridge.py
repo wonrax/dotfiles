@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 HOST = os.environ.get("WATCH_BRIDGE_HOST", "0.0.0.0")
-PORT = int(os.environ.get("WATCH_BRIDGE_PORT", "8787"))
+PORT = int(os.environ.get("WATCH_BRIDGE_PORT", "8788"))
 WORKSPACE = Path(os.environ.get("WATCH_BRIDGE_WORKSPACE", "/var/lib/hermes/workspace"))
 TOKEN_PATH = Path(os.environ.get("WATCH_BRIDGE_TOKEN_PATH", str(WORKSPACE / "watch-bridge" / ".token")))
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/var/lib/hermes/.hermes"))
