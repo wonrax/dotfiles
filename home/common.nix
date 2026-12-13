@@ -81,7 +81,10 @@ in
     ./zoxide.nix
     {
       home.file =
-        mkSkillLinks ".claude/skills" // mkSkillLinks ".agents/skills" // mkSkillLinks ".dsh/skills";
+        mkSkillLinks ".claude/skills"
+        // mkSkillLinks ".agents/skills"
+        // mkSkillLinks ".dsh/skills"
+        // mkSkillLinks ".gemini/config/skills";
       xdg.configFile = mkSkillLinks "opencode/skills";
     }
   ];
@@ -149,6 +152,7 @@ in
   home.file.".dsh/AGENTS.md" = agentsMd;
   home.file.".codex/AGENTS.md" = agentsMd;
   home.file.".claude/CLAUDE.md" = agentsMd;
+  home.file.".gemini/GEMINI.md" = agentsMd;
 
   # These skills dirs used to be single links into the repo. Home Manager
   # doesn't clean such a link up when the new generation turns the path into a
