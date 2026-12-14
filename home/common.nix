@@ -163,7 +163,7 @@ in
   home.activation.unlinkOldSkillDirs =
     lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
       ''
-        for dir in .agents/skills .dsh/skills .config/opencode/skills; do
+        for dir in .claude/skills .agents/skills .dsh/skills .config/opencode/skills; do
           path="$HOME/$dir"
           if [ -L "$path" ] && [[ "$(readlink "$path")" == /nix/store/*-home-manager-files/* ]]; then
             run rm $VERBOSE_ARG "$path"
