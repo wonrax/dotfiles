@@ -274,6 +274,7 @@ rec {
   extraPackages = with pkgs; [
     gh
     jujutsu
+    jj-musubi
     nodejs
     nix
     unstablePkgs.claude-code

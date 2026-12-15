@@ -156,6 +156,31 @@ in
       };
     };
 
+    systemd.services.hermes-musubi = {
+      description = "jj-musubi daemon for Hermes";
+      wantedBy = [ "multi-user.target" ];
+      after = [
+        "network-online.target"
+        "tailscaled.service"
+      ];
+      wants = [ "network-online.target" ];
+      environment = {
+        HOME = "/var/lib/hermes";
+      };
+      path = with pkgs; [
+        openssh
+        git
+      ];
+      serviceConfig = {
+        User = "hermes";
+        Group = "hermes";
+        WorkingDirectory = "/var/lib/hermes/workspace";
+        ExecStart = "${lib.getExe pkgs.jj-musubi} daemon";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
       9119
       watchBridgePort
