@@ -202,6 +202,55 @@ in
       };
     };
 
+    # Pin the flake registry's `nixpkgs` to the system's nixpkgs so ephemeral
+    # `nix run nixpkgs#...` invocations resolve to the already-cached rev.
+    nix.registry.nixpkgs.flake = inputs.nixpkgs;
+
+    # Allow hermes to trigger a NixOS switch strictly from GitHub's `main`
+    # branch without sudo or root access: nothing deploys until merged.
+    systemd.services.yorgos-deploy = {
+      description = "Deploy Yorgos NixOS configuration from github:wonrax/dotfiles#yorgos";
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      restartIfChanged = false;
+      stopIfChanged = false;
+      path = [
+        config.nix.package
+        pkgs.git
+        pkgs.openssh
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        StateDirectory = "yorgos-deploy";
+        StateDirectoryMode = "0755";
+      };
+      script = ''
+        set -euo pipefail
+        log="/var/lib/yorgos-deploy/last.log"
+        {
+          echo "=== yorgos-deploy started $(date -Is) ==="
+          ${config.system.build.nixos-rebuild}/bin/nixos-rebuild switch \
+            --flake github:wonrax/dotfiles#yorgos \
+            --refresh
+          echo "=== yorgos-deploy finished $(date -Is) ==="
+        } 2>&1 | tee "$log"
+      '';
+    };
+
+    security.polkit.enable = true;
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (
+          action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "yorgos-deploy.service" &&
+          action.lookup("verb") == "start" &&
+          subject.user == "hermes"
+        ) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
+
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
       9119
       watchBridgePort
