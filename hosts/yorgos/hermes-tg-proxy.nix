@@ -1,9 +1,9 @@
-# tg-proxy for Pumpkin's Hermes gateway: only the gateway's Telegram Bot API
-# traffic goes out through yorgos. Other hosts keep their own egress.
+# Egress HTTPS proxy for Pumpkin's AI agent gateway: routes Pumpkin's gateway
+# outbound HTTPS (Telegram Bot API, LLM providers, web tools) through yorgos.
+# Other hosts keep their own egress.
 #
 # Why: from Pumpkin's uplink, TLS to api.telegram.org takes ~1.5-2s and
-# pinned-IP connections reset periodically, so the gateway re-walks IPs and
-# re-sticks (2-5s per flip). Via yorgos: ~0.35s TLS, both IPs stable.
+# pinned-IP connections reset periodically. Via yorgos: ~0.35s TLS, stable.
 {
   ...
 }:
@@ -18,9 +18,9 @@
         "127.0.0.1"
         "100.92.183.69"
       ];
-      # CONNECT is only for https://api.telegram.org
       ConnectPort = 443;
-      Timeout = 30;
+      # High enough for Telegram long-polling and slow-thinking LLM streams.
+      Timeout = 180;
       DisableViaHeader = "Yes";
     };
   };

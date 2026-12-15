@@ -72,7 +72,9 @@ in
     ./qbittorrent.nix
     ./vector.nix
     ./qui.nix
+    ./agent-common.nix
     ./hermes
+    ./moltis
     ./rex.nix
     ./article-extractor.nix
     ./musubi.nix
@@ -186,4 +188,9 @@ in
     };
 
   networking.hostName = "pumpkin";
+
+  # Switch active AI agent gateway on Pumpkin (Hermes state in /var/lib/hermes
+  # stays untouched on disk for instant rollback).
+  services.pumpkin-hermes.enable = false;
+  services.pumpkin-moltis.enable = true;
 }

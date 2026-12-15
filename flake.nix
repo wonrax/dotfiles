@@ -167,6 +167,7 @@
         neovim = inputs.nixpkgs-neovim.legacyPackages.${final.stdenv.hostPlatform.system}.neovim;
         diffui = inputs.diffui.packages.${final.stdenv.hostPlatform.system}.default;
         jj-musubi = final.callPackage ./pkgs/jj-musubi.nix { };
+        moltis = final.callPackage ./pkgs/moltis.nix { };
       };
 
       mkDarwin =
@@ -249,9 +250,7 @@
 
       darwinConfigurations = {
         wonraxs-macbook-air = mkDarwin user 6 "25.11";
-        chauffeur = (mkDarwin user 7 "26.05").extendModules {
-          modules = [ { services.hermes-mac.enable = true; } ];
-        };
+        chauffeur = mkDarwin user 7 "26.05";
         wonraxs-work-macbook = mkDarwin (
           user
           // {
