@@ -284,6 +284,11 @@ in
       };
 
       telegram = {
+        # Route Bot API calls through yorgos (tinyproxy on 18888, tailscale-only,
+        # CONNECT 443 only) because direct TLS from Pumpkin is slow (~1.5-2s)
+        # and resets periodically, forcing IP re-walks; see
+        # hosts/yorgos/hermes-tg-proxy.nix.
+        proxy_url = "http://100.77.117.63:18888";
         # The module deep-merges config.yaml, so a removed key lingers on
         # disk; clear the old per-group model override explicitly.
         channel_overrides = null;
