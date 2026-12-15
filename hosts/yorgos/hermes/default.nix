@@ -13,6 +13,22 @@ let
   watchBridgePort = 8788;
   envFile = config.services.onepassword-secrets.secretPaths.hermesAgentEnv;
   dashboardAuthFile = "/var/lib/hermes-dashboard/auth.env";
+  stateDir = config.services.hermes-agent.stateDir;
+  gitConfigFile = pkgs.writeText "hermes-gitconfig" ''
+    [user]
+    	name = robot-wrx-sh[bot]
+    	email = 265717431+robot-wrx-sh[bot]@users.noreply.github.com
+  '';
+  jjConfigFile = pkgs.writeText "hermes-jj-config.toml" ''
+    #:schema https://docs.jj-vcs.dev/latest/config-schema.json
+
+    [user]
+    name = "robot-wrx-sh[bot]"
+    email = "265717431+robot-wrx-sh[bot]@users.noreply.github.com"
+
+    [musubi]
+    auto-snapshot = true
+  '';
   common = import ../../../home/hermes/common.nix {
     inherit
       inputs
@@ -76,11 +92,16 @@ in
         sessionResetPolicyPlugin
         claudeSubscriptionPlugin
         githubCopilotPlugin
+        gitConfigFile
+        jjConfigFile
         (builtins.toJSON config.services.hermes-agent.settings)
         (builtins.toJSON config.services.hermes-agent.environment)
       ];
       preStart = lib.mkAfter ''
-        ln -sfn ${githubCopilotPlugin} ${config.services.hermes-agent.stateDir}/.hermes/plugins/github-copilot
+        install -d -m 0750 ${stateDir}/.config ${stateDir}/.config/jj
+        install -m 0644 ${gitConfigFile} ${stateDir}/.gitconfig
+        install -m 0644 ${jjConfigFile} ${stateDir}/.config/jj/config.toml
+        ln -sfn ${githubCopilotPlugin} ${stateDir}/.hermes/plugins/github-copilot
       '';
       serviceConfig.EnvironmentFile = [
         "-${envFile}"
