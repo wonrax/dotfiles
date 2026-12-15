@@ -13,6 +13,22 @@ let
   watchBridgePort = 8788;
   envFile = config.services.onepassword-secrets.secretPaths.hermesAgentEnv;
   dashboardAuthFile = "/var/lib/hermes-dashboard/auth.env";
+  stateDir = config.services.hermes-agent.stateDir;
+  gitConfigFile = pkgs.writeText "hermes-gitconfig" ''
+    [user]
+    	name = robot-wrx-sh[bot]
+    	email = 265717431+robot-wrx-sh[bot]@users.noreply.github.com
+  '';
+  jjConfigFile = pkgs.writeText "hermes-jj-config.toml" ''
+    #:schema https://docs.jj-vcs.dev/latest/config-schema.json
+
+    [user]
+    name = "robot-wrx-sh[bot]"
+    email = "265717431+robot-wrx-sh[bot]@users.noreply.github.com"
+
+    [musubi]
+    auto-snapshot = true
+  '';
   common = import ../../../home/hermes/common.nix {
     inherit
       inputs
@@ -76,11 +92,16 @@ in
         sessionResetPolicyPlugin
         claudeSubscriptionPlugin
         githubCopilotPlugin
+        gitConfigFile
+        jjConfigFile
         (builtins.toJSON config.services.hermes-agent.settings)
         (builtins.toJSON config.services.hermes-agent.environment)
       ];
       preStart = lib.mkAfter ''
-        ln -sfn ${githubCopilotPlugin} ${config.services.hermes-agent.stateDir}/.hermes/plugins/github-copilot
+        install -d -m 0750 ${stateDir}/.config ${stateDir}/.config/jj
+        install -m 0644 ${gitConfigFile} ${stateDir}/.gitconfig
+        install -m 0644 ${jjConfigFile} ${stateDir}/.config/jj/config.toml
+        ln -sfn ${githubCopilotPlugin} ${stateDir}/.hermes/plugins/github-copilot
       '';
       serviceConfig.EnvironmentFile = [
         "-${envFile}"
@@ -151,6 +172,31 @@ in
           "/var/lib/hermes/mac-node.env"
         ];
         ExecStart = "${pkgs.python3}/bin/python3 ${./watch-bridge.py}";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
+    systemd.services.hermes-musubi = {
+      description = "jj-musubi daemon for Hermes";
+      wantedBy = [ "multi-user.target" ];
+      after = [
+        "network-online.target"
+        "tailscaled.service"
+      ];
+      wants = [ "network-online.target" ];
+      environment = {
+        HOME = "/var/lib/hermes";
+      };
+      path = with pkgs; [
+        openssh
+        git
+      ];
+      serviceConfig = {
+        User = "hermes";
+        Group = "hermes";
+        WorkingDirectory = "/var/lib/hermes/workspace";
+        ExecStart = "${lib.getExe pkgs.jj-musubi} daemon";
         Restart = "on-failure";
         RestartSec = 5;
       };
