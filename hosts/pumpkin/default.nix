@@ -73,7 +73,6 @@ in
     ./vector.nix
     ./qui.nix
     ./agent-common.nix
-    ./hermes
     ./moltis
     ./rex.nix
     ./article-extractor.nix
@@ -189,8 +188,7 @@ in
 
   networking.hostName = "pumpkin";
 
-  # Switch active AI agent gateway on Pumpkin (Hermes state in /var/lib/hermes
-  # stays untouched on disk for instant rollback).
-  services.pumpkin-hermes.enable = false;
-  services.pumpkin-moltis.enable = true;
+  # Hermes moved to yorgos (hosts/yorgos/hermes). /var/lib/hermes and
+  # /var/lib/moltis stay on disk here as rollback archives.
+  services.pumpkin-moltis.enable = false;
 }

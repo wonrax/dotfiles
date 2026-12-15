@@ -9,9 +9,9 @@
 }:
 let
   telegramGroupId = "-1003508166716";
-  dashboardUrl = "http://pumpkin:9119";
-  # 8787 belongs to article-extractor (see ../article-extractor.nix).
+  dashboardUrl = "http://yorgos:9119";
   watchBridgePort = 8788;
+  envFile = config.services.onepassword-secrets.secretPaths.hermesAgentEnv;
   dashboardAuthFile = "/var/lib/hermes-dashboard/auth.env";
   common = import ../../../home/hermes/common.nix {
     inherit
@@ -22,26 +22,56 @@ let
       ;
   };
   inherit (common) sessionResetPolicyPlugin claudeSubscriptionPlugin githubCopilotPlugin;
+  # `gh-app`: gh/git as the robot-wrx-sh[bot] GitHub App (the
+  # agent-bot-identity-github-app skill). Caches its installation token under
+  # $HOME/secrets/github-app.
+  ghApp = pkgs.writeShellApplication {
+    name = "gh-app";
+    runtimeInputs = with pkgs; [
+      gh
+      git
+      python3
+      coreutils
+    ];
+    text = ''
+      export GH_APP_KEY_PATH="''${GH_APP_KEY_PATH:-${config.services.onepassword-secrets.secretPaths.githubAppPrivateKey}}"
+      ${builtins.readFile ../../../home/hermes/gh-app.sh}
+    '';
+  };
 
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
 
-  options.services.pumpkin-hermes.enable = lib.mkEnableOption "Hermes agent stack on Pumpkin";
+  config = {
+    # Root-only is enough: systemd reads EnvironmentFile as root, and the
+    # module copies it into $HERMES_HOME/.env at activation.
+    services.onepassword-secrets.secrets.hermesAgentEnv = {
+      reference = "op://host-yorgos/hermes-agent/envfile";
+      services = [
+        "hermes-agent"
+        "hermes-watch-bridge"
+      ];
+    };
+    services.onepassword-secrets.secrets.githubAppPrivateKey = {
+      reference = "op://host-yorgos/github-app/private-key";
+      owner = "hermes";
+      group = "hermes";
+      mode = "0600";
+      services = [ "hermes-agent" ];
+    };
 
-  config = lib.mkIf config.services.pumpkin-hermes.enable {
     # The hermes module copies environmentFiles into $HERMES_HOME/.env at
-    # activation time, but opnix provisions secrets in a systemd service that
-    # runs *after* activation — on first deploy the gateway came up with an
-    # empty .env ("No messaging platforms enabled"). Feed the secret to the
-    # process directly and order the gateway after opnix so a stale .env can
-    # never leave it tokenless. ("-" prefix: don't fail if the file is missing.)
+    # activation time, which runs before opnix provisions secrets. Feed the
+    # secret to the process directly so
+    # a stale .env can never leave it tokenless. ("-" prefix: don't fail if
+    # the file is missing.)
     systemd.services.hermes-agent = {
       # The module writes config.yaml and .env from an activation script, so
       # config changes leave the unit untouched and the running gateway keeps
       # the old values. Hash them into the unit instead. (mcpServers lands in
       # settings.mcp_servers; SOUL.md and documents are read fresh per session;
-      # opnix restarts the unit itself when the secret env file rotates.)
+      # envfile rotations need a restart.)
       restartTriggers = [
         sessionResetPolicyPlugin
         claudeSubscriptionPlugin
@@ -53,13 +83,13 @@ in
         ln -sfn ${githubCopilotPlugin} ${config.services.hermes-agent.stateDir}/.hermes/plugins/github-copilot
       '';
       serviceConfig.EnvironmentFile = [
-        "-${config.services.onepassword-secrets.secretPaths.hermesAgentEnv}"
+        "-${envFile}"
         "/var/lib/hermes/mac-node.env"
         dashboardAuthFile
       ];
       after = [
-        "opnix-secrets.service"
         "hermes-dashboard-auth.service"
+        "opnix-secrets.service"
       ];
       wants = [ "opnix-secrets.service" ];
       requires = [ "hermes-dashboard-auth.service" ];
@@ -82,19 +112,6 @@ in
           mv ${dashboardAuthFile}.tmp ${dashboardAuthFile}
         fi
       '';
-    };
-
-    systemd.services.hermes-backend = {
-      serviceConfig.EnvironmentFile = [
-        "-${config.services.onepassword-secrets.secretPaths.hermesAgentEnv}"
-        dashboardAuthFile
-      ];
-      after = [
-        "opnix-secrets.service"
-        "hermes-dashboard-auth.service"
-      ];
-      wants = [ "opnix-secrets.service" ];
-      requires = [ "hermes-dashboard-auth.service" ];
     };
 
     systemd.services.hermes-watch-bridge = {
@@ -130,7 +147,7 @@ in
         Group = "hermes";
         WorkingDirectory = "/var/lib/hermes/workspace";
         EnvironmentFile = [
-          "-${config.services.onepassword-secrets.secretPaths.hermesAgentEnv}"
+          "-${envFile}"
           "/var/lib/hermes/mac-node.env"
         ];
         ExecStart = "${pkgs.python3}/bin/python3 ${./watch-bridge.py}";
@@ -142,6 +159,8 @@ in
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
       9119
       watchBridgePort
+      # finance-lab/server.py in the agent workspace, launched on demand.
+      8765
     ];
 
     services.hermes-agent = {
@@ -150,15 +169,12 @@ in
       package = common.package;
       extraPlugins = common.extraPlugins;
 
-      backend = {
-        mode = "dashboard";
-        waitFor = "interface";
-        interfaceName = "tailscale0";
-        port = 9119;
-      };
+      # The standalone dashboard backend is deprecated; the gateway serves the
+      # Webapp itself (settings.webapp below).
+      backend.mode = "none";
 
       environmentFiles = [
-        config.services.onepassword-secrets.secretPaths.hermesAgentEnv
+        envFile
         "/var/lib/hermes/mac-node.env"
       ];
 
@@ -176,6 +192,7 @@ in
       extraPackages = common.extraPackages ++ [
         config.nix.package
         pkgs.chromium
+        ghApp
       ];
       mcpServers = common.mcpServers;
 
@@ -188,6 +205,16 @@ in
 
       settings = lib.recursiveUpdate common.settings {
         dashboard.public_url = dashboardUrl;
+        # The gateway's own Webapp, replacing the deprecated dashboard backend.
+        # Wildcard rather than the Tailscale IP so a gateway that starts before
+        # tailscaled still binds; the firewall only opens 9119 on tailscale0,
+        # and any non-loopback bind requires the HERMES_DASHBOARD_BASIC_AUTH_*
+        # sign-in that hermes-agent already loads from dashboardAuthFile.
+        webapp = {
+          enabled = true;
+          host = "0.0.0.0";
+          port = 9119;
+        };
         # NixOS can't run Hermes's dynamically-linked pm Chromium (exit 127 under
         # stub-ld); point browser_exec at NixOS's pkgs.chromium instead.
         browser.executable_path = "${pkgs.chromium}/bin/chromium";
@@ -208,46 +235,29 @@ in
         # (job_id: ...)" header and "To stop or manage this job" footer.
         cron.wrap_response = false;
         mcp_servers.chauffeur = null;
-        a2a_agents.chauffeur = {
-          owner_trusted = true;
-          url = "http://chauffeur:9900";
-          auth = {
-            type = "bearer";
-            token = "\${HERMES_MAC_A2A_TOKEN}";
-          };
-          timeout = 300;
-          capabilities = [
-            "macos"
-            "computer_use"
-            "code"
-          ];
-        };
+        # hermes-mac on chauffeur is disabled, so drop the A2A peer (the module
+        # deep-merges config.yaml, hence the explicit null).
+        a2a_agents.chauffeur = null;
 
         telegram = {
-          # Route Bot API calls through yorgos (tinyproxy on 18888, tailscale-only,
-          # CONNECT 443 only) because direct TLS from Pumpkin is slow (~1.5-2s)
-          # and resets periodically, forcing IP re-walks; see
-          # hosts/yorgos/hermes-tg-proxy.nix.
-          proxy_url = "http://100.77.117.63:18888";
+          # Yorgos reaches api.telegram.org directly; clear the proxy that the
+          # Pumpkin deployment needed (config.yaml is deep-merged). Empty, not
+          # null: v1.0.4 bridges the key with str(), so null becomes
+          # "http://none" and every Telegram request fails DNS.
+          proxy_url = "";
           # The module deep-merges config.yaml, so a removed key lingers on
           # disk; clear the old per-group model override explicitly.
           channel_overrides = null;
-          # Topic 3 belongs to the Mac bot; Pumpkin handles General only.
-          allowed_topics = [
-            "1"
-          ];
+          # The Mac bot that owned topic 3 is gone: answer in every topic, each
+          # with its own session. null clears the old list from config.yaml.
+          allowed_topics = null;
           # Keys are Telegram forum topic IDs.
           channel_prompts = {
             "1" = ''
               This is the "Life" topic. You are the always-on assistant and
-              coordinator on Pumpkin: planning, reminders, research,
-              accountability, and day-to-day life admin belong here.
-              The A2A peer chauffeur runs Hermes on the user's Mac with its own
-              agent loop, memory, and local computer-use tools. Delegate tasks
-              that need Mac apps, the Mac desktop, or files on that Mac to
-              chauffeur. Keep the conversation and coordination here.
-              Topic 3 belongs to the separate Mac Telegram bot. Local terminal
-              commands in this topic execute on Pumpkin.
+              coordinator: planning, reminders, research, accountability,
+              and day-to-day life admin belong here. Local terminal commands
+              run on yorgos (the user's Hetzner server), not on Pumpkin.
             '';
 
           };

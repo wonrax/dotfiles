@@ -9,8 +9,8 @@ let
     owner = "fastfinge";
     repo = "hermes-session-reset-policy";
     name = "hermes-session-reset-policy";
-    rev = "493df020496d2782d3fe15308cc3b6672c2224c4";
-    hash = "sha256-Ax//zlao53+YOwP/+v3AOYIH0R30U9ON7ixI3EjEEVI=";
+    rev = "91a92d380675de2ab1030184c58a425183097259";
+    hash = "sha256-zvtlRhal9CZA2ro8JYKWdld+ZpoAJsUHVoKkjYw1LNo=";
   };
   # Model provider that runs turns on the Claude subscription through the
   # `claude` CLI (in extraPackages). The plugin lives in a subdirectory of the
@@ -20,8 +20,8 @@ let
       src = pkgs.fetchFromGitHub {
         owner = "NousResearch";
         repo = "hermes-official-plugins";
-        rev = "ab348e1d8d8691f56000875420bc3b29349a902b"; # 0.3.5
-        hash = "sha256-kUd2NKPPfixSoYUDLYUtd5kQWrNCAqyuDl+SPlrfpTU=";
+        rev = "a42a3b2208a9ea3ab20e9a48b9878ed18a51f9d2"; # directsdk 0.5.5
+        hash = "sha256-Ucxb2vBuHJaYNPhECFtB0U/ioE34E3qocgNnpD1/Zl4=";
       };
     in
     pkgs.runCommand "claude-subscription-directsdk" { } ''
@@ -37,25 +37,93 @@ let
       src = pkgs.fetchFromGitHub {
         owner = "NousResearch";
         repo = "hermes-labs-plugins";
-        rev = "af1cb0173494e4f3e975f475f7647aae77bfc5bf"; # github-copilot 1.0.1
-        hash = "sha256-AsNdjB9RjqNTUaUtagZUrLKoS5VKgj7PFja8D7NHgJM=";
+        rev = "2a204a70f100aca836fac8aa4f628e2705fa5d94"; # github-copilot 1.0.2
+        hash = "sha256-vKo+ZviPHyCB3pZB76UjBdqyQg2iplX7f1MxkE9od6k=";
       };
     in
     pkgs.runCommand "github-copilot" { } ''
       cp -R ${src}/github-copilot $out
     '';
   # Hermes only supports a skills *denylist* (skills.disabled), so emulate a
-  # whitelist by enumerating the bundled and optional catalogs at eval time
-  # and disabling all but these. New upstream skills are therefore
-  # disabled by default. Agent-created skills (in $HERMES_HOME/skills) are
-  # unaffected. Declared skill names can differ from folder names.
-  enabledSkills = [
-    "arxiv"
+  # whitelist: enumerate the bundled and optional catalogs at eval time and
+  # disable every skill except these, which are the agent's own consolidated
+  # skills in $HERMES_HOME/skills plus the ones this repo ships through
+  # skills.external_dirs. New upstream skills are therefore disabled by
+  # default; skills the agent creates later stay enabled. Declared skill
+  # names can differ from folder names.
+  keptSkills = [
+    "agent-bot-identity-github-app"
+    "kobo-koreader"
+    "memory-dreamer"
+    "personal-finance-analysis"
+    "ticktick-workspace"
+    "context-engineering"
+    "human-writing"
+    "jj-musubi"
+    "page-design"
+  ];
+  # Agent-created skills in $HERMES_HOME/skills that the Moltis-era
+  # consolidation folded into keptSkills, and copies of skills dropped from
+  # older catalogs. Listed by name because they live in mutable state.
+  # (`hermes-agent` stays: Hermes treats it as essential and ignores a disable.)
+  retiredAgentSkills = [
+    "airtable"
+    "apple-shortcuts-hermes-bridge"
+    "ascii-art"
+    "audiocraft-audio-generation"
+    "blogwatcher"
+    "box"
+    "comfyui"
+    "design-md"
+    "docx"
+    "email-inbox-triage"
+    "evaluating-llms-harness"
+    "excalidraw"
+    "gear-buying-research"
+    "gif-search"
     "github-auth"
     "github-issues"
     "github-pr-workflow"
     "github-repo-management"
-    "youtube-content"
+    "google-workspace"
+    "health-symptom-research"
+    "heartmula"
+    "hermes-agent-skill-authoring"
+    "hermes-cron-authoring"
+    "hermes-cron-troubleshooting"
+    "hermes-gateway-troubleshooting"
+    "huggingface-hub"
+    "inspecting-hermes-desktop-dom"
+    "interactive-learning-labs"
+    "jupyter-live-kernel"
+    "llama-cpp"
+    "llm-wiki"
+    "local-event-discovery"
+    "manim-video"
+    "mcp-integration-health"
+    "meeting-action-items"
+    "node-inspect-debugger"
+    "notion"
+    "openhue"
+    "p5js"
+    "personal-reflection-conversations"
+    "petdex"
+    "polymarket"
+    "powerpoint"
+    "pretext"
+    "python-debugpy"
+    "research-paper-writing"
+    "segment-anything-model"
+    "serving-llms-vllm"
+    "simplify-code"
+    "sketch"
+    "software-behavior-research"
+    "songsee"
+    "teams-meeting-pipeline"
+    "weekly-review-planning"
+    "weights-and-biases"
+    "xlsx"
+    "yuanbao"
   ];
   # Retained from Pumpkin's .bundled_manifest after upstream catalog removals.
   legacyBundledSkills = [
@@ -101,7 +169,7 @@ let
       inherit (inputs.hermes-agent.inputs) uv2nix pyproject-nix pyproject-build-systems;
       inherit pmPackages;
       rev = inputs.hermes-agent.rev or null;
-      version = "0.23.1";
+      version = "1.0.4";
       lastModified = inputs.hermes-agent.lastModified or null;
     }).override
       {
@@ -119,8 +187,8 @@ let
   # time; importing a patched derivation would require Linux builds during
   # evaluation on macOS. Hermes puts its source root first during bootstrap,
   # so retain the complete Python source and bind the wrappers to that root.
-  hermesIdleCompaction =
-    hermesPkgs.runCommand "hermes-idle-compaction-pr135759"
+  hermesPatched =
+    hermesPkgs.runCommand "hermes-patched-src"
       {
         nativeBuildInputs = [ hermesPkgs.patch ];
       }
@@ -128,11 +196,8 @@ let
         cp -R ${hermesBasePackage.hermesNpmLib.pythonSrc} src
         chmod -R u+w src
         cd src
-        mkdir -p tests/agent
-        patch -p1 < ${../../hosts/pumpkin/hermes/135759-idle-compaction.patch}
-        # Idle floor is otherwise threshold × target_ratio (≥75K at 0.75 × 1M).
-        patch -p1 < ${./idle-compact-min-tokens.patch}
-        patch -p1 < ${./a2a-owner-peers.patch}
+        # Idle compaction (PR #135759) is upstream since v1.0; its floor of
+        # threshold_tokens × target_ratio lands near 40K (see compression below).
         # Upstream tells the agent to keep memory small and drop anything
         # stale within a week, which produced a pointer-only USER.md.
         patch -p1 < ${./memory-profile-prompts.patch}
@@ -141,30 +206,24 @@ let
         # still stream via the platform StreamConsumer; don't skip already_sent
         # suppression there or the gateway delivers the final reply twice.
         patch -p1 < ${./finite-messaging-stream-dedup.patch}
+        # v1.0.4 snapshots provider plugins with copytree + rename; Nix-store
+        # sources are read-only, so the rename fails with EACCES and the
+        # github-copilot provider never loads.
+        patch -p1 < ${./plugin-snapshot-writable.patch}
         mkdir -p $out/${hermesBasePackage.python.sitePackages}
         cp -R . $out/${hermesBasePackage.python.sitePackages}
-        install -Dm644 tests/agent/test_idle_compaction_reference.py \
-          $out/share/hermes-idle-compaction/test_idle_compaction_reference.py
       '';
 
   hermesPackage =
     (hermesBasePackage.override {
-      extraPythonPackages = [ hermesIdleCompaction ];
+      extraPythonPackages = [ hermesPatched ];
     }).overrideAttrs
       (old: {
         postFixup = (old.postFixup or "") + ''
-          cp -RL "$out/share/hermes-agent/plugins" "$out/share/hermes-agent/plugins-patched"
-          chmod -R u+w "$out/share/hermes-agent/plugins-patched"
-          for module in __init__.py security.py adapter.py tools.py; do
-            cp ${hermesIdleCompaction}/${hermesBasePackage.python.sitePackages}/plugins/platforms/a2a/"$module" \
-              "$out/share/hermes-agent/plugins-patched/platforms/a2a/$module"
-          done
-          rm "$out/share/hermes-agent/plugins"
-          mv "$out/share/hermes-agent/plugins-patched" "$out/share/hermes-agent/plugins"
           for executable in "$out"/bin/*; do
             wrapProgram "$executable" --set HERMES_PYTHON_SRC_ROOT \
-              ${hermesIdleCompaction}/${hermesBasePackage.python.sitePackages} \
-              --prefix PYTHONPATH : ${hermesIdleCompaction}/${hermesBasePackage.python.sitePackages}
+              ${hermesPatched}/${hermesBasePackage.python.sitePackages} \
+              --prefix PYTHONPATH : ${hermesPatched}/${hermesBasePackage.python.sitePackages}
           done
         '';
       });
@@ -188,7 +247,7 @@ let
           name
           unquotedName
         ]
-        ++ lib.optional (!(lib.elem unquotedName enabledSkills)) "${prefix}${name}";
+        ++ lib.optional (!(lib.elem unquotedName keptSkills)) "${prefix}${name}";
       listSkills =
         prefix: dir:
         lib.flatten (
@@ -207,6 +266,7 @@ let
       listSkills "" "${inputs.hermes-agent}/skills"
       ++ listSkills "" "${inputs.hermes-agent}/optional-skills"
       ++ legacyBundledSkills
+      ++ retiredAgentSkills
     );
 in
 rec {
@@ -283,10 +343,17 @@ rec {
     # /model.
     model = {
       provider = "copilot";
-      default = "gemini-4-neon";
+      default = "gemini-4-hydrogen";
     };
 
+    # Hermes has no chat-only effort knob. The per-model override keeps high
+    # pinned to the primary, so fallbacks stay on the medium global; subagents
+    # would otherwise inherit the parent's effort, so they're pinned back too.
+    # Cron jobs on the primary still resolve to high unless the job pins its
+    # own reasoning_effort.
     agent.reasoning_effort = "medium";
+    agent.reasoning_overrides."gemini-4-hydrogen" = "high";
+    delegation.reasoning_effort = "medium";
 
     # Tried in order when the primary is rate-limited, overloaded or
     # failing auth. The primary is benched until its declared reset time;
@@ -294,15 +361,15 @@ rec {
     fallback_providers = [
       {
         provider = "openrouter";
-        model = "openai/gpt-6.2-sol";
+        model = "~deepseek/deepseek-flash-latest";
+      }
+      {
+        provider = "opencode-go";
+        model = "deepseek-v4.1-flash";
       }
       {
         provider = "claude-subscription-directsdk-experimental";
         model = "opus";
-      }
-      {
-        provider = "opencode-go";
-        model = "gemini-4-argon";
       }
     ];
     fallback.min_switch_reset_seconds = 600;
@@ -352,7 +419,13 @@ rec {
       show_reasoning = false;
     };
 
-    skills.disabled = lib.subtractLists enabledSkills bundledSkills;
+    skills.disabled = lib.subtractLists keptSkills bundledSkills;
+    # The 03:30 dreamer maintains skills, so turn off both automatic skill
+    # writers: the every-10-iterations skill-review fork, and the weekly
+    # curator that archives agent skills unused for 30 days (rarely used kept
+    # skills like kobo-koreader would vanish).
+    skills.creation_nudge_interval = 0;
+    curator.enabled = false;
 
     # Built-in memory replaces the mem0 plugin used with openclaw
     memory = {
@@ -361,7 +434,9 @@ rec {
       # Defaults are 2200/1375 (~800/~500 tokens). Both files ride in every
       # system prompt in full, so this is a per-session token cost.
       memory_char_limit = 8000;
-      user_char_limit = 24000;
+      # The dreamer keeps USER.md within this; its dreamer.py checks the
+      # same number and refuses to run on a mismatch.
+      user_char_limit = 12000;
       # The 03:30 dreamer cron reviews each day's sessions for memories, so
       # the per-10-turn background review fork is redundant.
       nudge_interval = 0;
@@ -374,12 +449,16 @@ rec {
       at_hour = 4;
     };
 
-    # PR #135759 uses persisted transcript timestamps so idle detection
+    # Upstream since v1.0 (was PR #135759): persisted transcript timestamps so idle detection
     # survives the watchdog reset, cache eviction, and gateway restarts.
     compression = {
       threshold = 0.75;
+      # Compact at 196K whatever the model's window (the lower of this and
+      # threshold × window wins), which also puts the idle-compaction floor
+      # (threshold_tokens × target_ratio) near 40K. A model.context_length pin
+      # can't do this: v1 drops it after /model or on another route.
+      threshold_tokens = 196608;
       idle_compact_after_seconds = 60 * 60;
-      idle_compact_min_tokens = 50000;
     };
 
   };

@@ -30,7 +30,7 @@ let
     ];
     text = ''
       export GH_APP_KEY_PATH="''${GH_APP_KEY_PATH:-${config.services.onepassword-secrets.secretPaths.githubAppPrivateKey}}"
-      ${builtins.readFile ./gh-app.sh}
+      ${builtins.readFile ../../../home/hermes/gh-app.sh}
     '';
   };
 

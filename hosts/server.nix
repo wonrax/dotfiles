@@ -162,9 +162,18 @@ in
     };
 
     virtualisation.podman = {
-      autoPrune.enable = true;
+      autoPrune = {
+        enable = true;
+        # Without --all only dangling images go; replaced :latest tags still
+        # tagged but unused piled up (5.5 GB on yorgos). oci-containers pull
+        # missing images on start, so oneshot jobs recover on their next run.
+        flags = [ "--all" ];
+      };
       dockerCompat = true;
     };
+
+    # Journal grew to 4 GB on yorgos; Vector already ships logs off-box.
+    services.journald.extraConfig = "SystemMaxUse=500M";
 
     systemd.services.podman-auto-update = {
       enable = config.virtualisation.podman.enable;

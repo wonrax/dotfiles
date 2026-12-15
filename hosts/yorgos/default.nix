@@ -23,11 +23,11 @@
     ./affine.nix
     ./stalwart-mail.nix
     ./household-tasks.nix
-    ./dont-starve.nix
     ./cadence.nix
     ./send2ereader.nix
     ./bookorbit.nix
     ./hermes-tg-proxy.nix
+    ./hermes
   ];
 
   networking.hostName = "yorgos";

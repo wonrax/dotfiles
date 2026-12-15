@@ -1,0 +1,14 @@
+--- a/providers/plugin_reload.py	2026-12-15 21:11:33.918992188 +0700
++++ b/providers/plugin_reload.py	2026-12-15 21:11:33.940682745 +0700
+@@ -156,6 +156,11 @@
+     private = Path(tempfile.mkdtemp(prefix=".copy-", dir=target.parent))
+     try:
+         shutil.copytree(plugin_dir, private / plugin_dir.name, ignore=_SNAPSHOT_IGNORE)
++        # copytree keeps the source modes, and Nix-store plugins are read-only. Moving a
++        # directory to a new parent needs write permission on the directory itself, and
++        # reaping old snapshots needs it too, so make every copied directory owner-writable.
++        for root, _dirs, _files in os.walk(private / plugin_dir.name):
++            os.chmod(root, os.stat(root).st_mode | 0o700)
+         os.rename(private / plugin_dir.name, target)
+     except OSError:
+         if not target.is_dir():  # another scan publishing the same copy first is fine

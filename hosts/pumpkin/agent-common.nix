@@ -6,23 +6,15 @@
   ...
 }:
 let
-  agentServices =
-    lib.optionals config.services.pumpkin-hermes.enable [
-      "hermes-agent"
-      "hermes-backend"
-      "hermes-watch-bridge"
-    ]
-    ++ lib.optionals config.services.pumpkin-moltis.enable [
-      "moltis"
-      "moltis-watch-bridge"
-      "moneylover-sync"
-    ];
-  deployUsers =
-    lib.optional config.services.pumpkin-hermes.enable "hermes"
-    ++ lib.optional config.services.pumpkin-moltis.enable "moltis";
+  agentServices = lib.optionals config.services.pumpkin-moltis.enable [
+    "moltis"
+    "moltis-watch-bridge"
+    "moneylover-sync"
+  ];
+  deployUsers = lib.optional config.services.pumpkin-moltis.enable "moltis";
 in
 {
-  # Shared 1Password envfile used by Pumpkin's AI agent stack (Hermes or Moltis)
+  # Shared 1Password envfile used by Pumpkin's Moltis stack (Hermes now runs on yorgos)
   # and the hourly Money Lover sync timer.
   services.onepassword-secrets.secrets.hermesAgentEnv = {
     reference = "op://host-pumpkin/hermes-agent/envfile";
