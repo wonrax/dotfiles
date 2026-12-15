@@ -183,8 +183,12 @@ in
       after = [
         "network-online.target"
         "tailscaled.service"
+        "linger-users.service"
       ];
-      wants = [ "network-online.target" ];
+      wants = [
+        "network-online.target"
+        "linger-users.service"
+      ];
       environment = {
         HOME = "/var/lib/hermes";
       };
@@ -196,10 +200,13 @@ in
         User = "hermes";
         Group = "hermes";
         WorkingDirectory = "/var/lib/hermes/workspace";
-        ExecStart = "${lib.getExe pkgs.jj-musubi} daemon";
         Restart = "on-failure";
         RestartSec = 5;
       };
+      script = ''
+        export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+        exec ${lib.getExe pkgs.jj-musubi} daemon
+      '';
     };
 
     # Pin the flake registry's `nixpkgs` to the system's nixpkgs so ephemeral
