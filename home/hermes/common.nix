@@ -293,16 +293,16 @@ rec {
     # resets due sooner than min_switch_reset_seconds are waited out instead.
     fallback_providers = [
       {
+        provider = "openrouter";
+        model = "openai/gpt-6.2-sol";
+      }
+      {
         provider = "claude-subscription-directsdk-experimental";
         model = "opus";
       }
       {
         provider = "opencode-go";
         model = "gemini-4-argon";
-      }
-      {
-        provider = "openrouter";
-        model = "openai/gpt-6.1-sol";
       }
     ];
     fallback.min_switch_reset_seconds = 600;
