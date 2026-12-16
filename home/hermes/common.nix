@@ -196,10 +196,9 @@ let
         cp -R ${hermesBasePackage.hermesNpmLib.pythonSrc} src
         chmod -R u+w src
         cd src
-        # Idle compaction (PR #135759) is upstream since v1.0; its floor of
-        # threshold_tokens × target_ratio lands near 40K (see compression below).
-        # Upstream tells the agent to keep memory small and drop anything
-        # stale within a week, which produced a pointer-only USER.md.
+        # Idle compaction (PR #135759) is upstream since v1.0, so no local patch
+        # is needed. Upstream tells the agent to keep memory small and drop
+        # anything stale within a week, which produced a pointer-only USER.md.
         patch -p1 < ${./memory-profile-prompts.patch}
         patch -p1 < ${./memory-matched-entry-schema.patch}
         # Finite turns (`chat -q`) resumed onto a messaging session (Telegram)
@@ -450,16 +449,15 @@ rec {
       at_hour = 4;
     };
 
-    # Upstream since v1.0 (was PR #135759): persisted transcript timestamps so idle detection
-    # survives the watchdog reset, cache eviction, and gateway restarts.
+    # Cap compaction at 256K whatever the model's window (the lower of this and
+    # threshold × window wins). A model.context_length pin can't do this: v1
+    # drops it after /model or on another route. Leave wall-clock idle
+    # compaction off (0) so the prompt-cache lifecycle handles idle sessions
+    # (cache-edge compaction at 50% of threshold_tokens, or cold tool offload).
     compression = {
       threshold = 0.75;
-      # Compact at 196K whatever the model's window (the lower of this and
-      # threshold × window wins), which also puts the idle-compaction floor
-      # (threshold_tokens × target_ratio) near 40K. A model.context_length pin
-      # can't do this: v1 drops it after /model or on another route.
-      threshold_tokens = 196608;
-      idle_compact_after_seconds = 60 * 60;
+      threshold_tokens = 262144;
+      idle_compact_after_seconds = 0;
     };
 
   };
