@@ -19,7 +19,7 @@
     ./discord-sandbox.nix
     ./open-webui.nix
     ./db-backup.nix
-    ./windmill.nix
+    ./wrx-sh-jobs.nix
     ./affine.nix
     ./stalwart-mail.nix
     ./household-tasks.nix
