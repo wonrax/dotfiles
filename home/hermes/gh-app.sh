@@ -12,7 +12,7 @@ set -euo pipefail
 
 APP_ID="3012274"
 INSTALLATION_ID="114481632"
-SECRETS_DIR="${MOLTIS_SECRETS_DIR:-${HOME}/secrets}/github-app"
+SECRETS_DIR="${HOME}/secrets/github-app"
 if [[ -n "${GH_APP_KEY_PATH:-}" && -s "${GH_APP_KEY_PATH}" ]]; then
     KEY_PATH="${GH_APP_KEY_PATH}"
 else
@@ -118,7 +118,7 @@ req = urllib.request.Request(
         "Authorization": f"Bearer {jwt}",
         "Accept": "application/json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "moltis-gh-app",
+        "User-Agent": "gh-app",
     },
     data=b"",
 )

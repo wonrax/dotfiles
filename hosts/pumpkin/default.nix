@@ -1,4 +1,5 @@
 {
+  inputs,
   user,
   config,
   pkgs,
@@ -72,8 +73,6 @@ in
     ./qbittorrent.nix
     ./vector.nix
     ./qui.nix
-    ./agent-common.nix
-    ./moltis
     ./rex.nix
     ./article-extractor.nix
     ./musubi.nix
@@ -120,9 +119,9 @@ in
   ];
 
   server.swapSize = 4 * 1024; # 4 GiB swap file
-  # The swapfile lives on eMMC; an idle hermes gateway paged out there took
-  # >10s to answer the 03:30 dreamer's loopback connect. zram outranks it
-  # (priority 5 vs -2), so the swapfile only takes overflow.
+  # The swapfile lives on eMMC; an idle service paged out there once took >10s
+  # to answer a loopback connect. zram outranks it (priority 5 vs -2), so the
+  # swapfile only takes overflow.
   zramSwap = {
     enable = true;
     algorithm = "zstd";
@@ -188,7 +187,7 @@ in
 
   networking.hostName = "pumpkin";
 
-  # Hermes moved to yorgos (hosts/yorgos/hermes). /var/lib/hermes and
-  # /var/lib/moltis stay on disk here as rollback archives.
-  services.pumpkin-moltis.enable = false;
+  # Pin the flake registry's `nixpkgs` to the system's nixpkgs so ephemeral
+  # `nix run nixpkgs#...` invocations resolve to the already-cached rev.
+  nix.registry.nixpkgs.flake = inputs.nixpkgs;
 }

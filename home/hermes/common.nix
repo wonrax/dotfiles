@@ -62,9 +62,9 @@ let
     "jj-musubi"
     "page-design"
   ];
-  # Agent-created skills in $HERMES_HOME/skills that the Moltis-era
-  # consolidation folded into keptSkills, and copies of skills dropped from
-  # older catalogs. Listed by name because they live in mutable state.
+  # Agent-created skills in $HERMES_HOME/skills that were folded into
+  # keptSkills, and copies of skills dropped from older catalogs. Listed by
+  # name because they live in mutable state.
   # (`hermes-agent` stays: Hermes treats it as essential and ignores a disable.)
   retiredAgentSkills = [
     "airtable"

@@ -97,7 +97,7 @@
     # with uv2nix against its own pinned nixpkgs.
     # Pinned to a release tag so `nix flake update` can't bump it — upstream
     # moves fast and config/module drift needs review on every upgrade
-    # (hosts/pumpkin/hermes/default.nix documents what we depend on).
+    # (hosts/yorgos/hermes/default.nix documents what we depend on).
     hermes-agent.url = "github:NousResearch/hermes-agent/v1.0.4";
 
     # Autolith pins nixpkgs to match its SBCL and Lisp dependencies.
@@ -167,7 +167,6 @@
         neovim = inputs.nixpkgs-neovim.legacyPackages.${final.stdenv.hostPlatform.system}.neovim;
         diffui = inputs.diffui.packages.${final.stdenv.hostPlatform.system}.default;
         jj-musubi = final.callPackage ./pkgs/jj-musubi.nix { };
-        moltis = final.callPackage ./pkgs/moltis.nix { };
       };
 
       mkDarwin =
