@@ -99,7 +99,6 @@ in
         curl
         git
         neovim
-        nh
         tmux
       ];
 
@@ -155,10 +154,15 @@ in
       shell = pkgs.nushell;
     };
 
-    nix.gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 30d";
+    # By count, not age: 30 days of frequent deploys was 36 generations on
+    # yorgos, holding 8 GB.
+    programs.nh = {
+      enable = true;
+      clean = {
+        enable = true;
+        dates = "weekly";
+        extraArgs = "--keep 10";
+      };
     };
 
     virtualisation.podman = {

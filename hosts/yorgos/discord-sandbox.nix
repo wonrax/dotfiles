@@ -199,7 +199,9 @@ in
       fi
       mkdir -p ${home}
       if ! mountpoint --quiet ${home}; then
-        mount -o loop ${diskImage} ${home}
+        # discard: without it the image keeps every block ever written, and
+        # fstrim.timer only trims what's in fstab
+        mount -o loop,discard ${diskImage} ${home}
       fi
       chown ${user}:${user} ${home}
       chmod 0700 ${home}
