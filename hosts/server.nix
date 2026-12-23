@@ -4,6 +4,7 @@
   user,
   pkgs,
   inputs,
+  utils,
   ...
 }:
 
@@ -13,6 +14,9 @@ let
     types
     ;
   cfg = config.server;
+  declaredImages = lib.unique (
+    lib.mapAttrsToList (_: container: container.image) config.virtualisation.oci-containers.containers
+  );
 in
 {
   imports = [
@@ -166,14 +170,28 @@ in
     };
 
     virtualisation.podman = {
-      autoPrune = {
-        enable = true;
-        # Without --all only dangling images go; replaced :latest tags still
-        # tagged but unused piled up (5.5 GB on yorgos). oci-containers pull
-        # missing images on start, so oneshot jobs recover on their next run.
-        flags = [ "--all" ];
-      };
+      autoPrune.enable = true;
       dockerCompat = true;
+    };
+
+    # autoPrune only removes dangling images, and unused tagged ones piled up
+    # (5.5 GB on yorgos). Its --all flag would also delete the images of oneshot
+    # containers, which look unused between runs, so the next boot would have to
+    # pull them again before anything depending on them could start.
+    systemd.services.podman-prune = lib.mkIf config.virtualisation.podman.enable {
+      serviceConfig.ExecStartPost = utils.escapeSystemdExecArgs (
+        [
+          (lib.getExe config.virtualisation.podman.package)
+          "image"
+          "prune"
+          "--force"
+          "--all"
+        ]
+        ++ lib.concatMap (image: [
+          "--filter"
+          "reference!=${image}"
+        ]) declaredImages
+      );
     };
 
     # Journal grew to 4 GB on yorgos; Vector already ships logs off-box.
