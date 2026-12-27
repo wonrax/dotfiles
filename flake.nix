@@ -299,6 +299,14 @@
       # pkgsCross is avoided here because it rebuilds the whole dependency
       # chain from scratch, which takes comically long compared to binfmt.
 
+      # One-off, see hosts/yorgos/stalwart-migrate.nix.
+      packages.x86_64-linux.stalwart-to-v1 =
+        nixpkgs-unstable.legacyPackages.x86_64-linux.callPackage ./hosts/yorgos/stalwart-migrate.nix
+          {
+            secretFile =
+              self.nixosConfigurations.yorgos.config.services.onepassword-secrets.secretPaths.stalwartAdminPw;
+          };
+
       nixosConfigurations.yorgos =
         let
           args = commonSpecialArgs user "x86_64-linux";
