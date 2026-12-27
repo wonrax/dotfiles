@@ -30,7 +30,7 @@
     packages = with pkgs; [
       google-chrome
       tailscale-systray
-      jetbrains.datagrip
+      datagrip
 
       # NOTE: These packages are NixOS specific because on macOS I'd like
       # for these programs to be able to update itself, which is only
@@ -39,7 +39,7 @@
       spotify
       plex-desktop
       # Pin VLC to 3.0.20 since 21 has an audio bug
-      inputs.nixpkgs-vlc.legacyPackages.${pkgs.system}.vlc
+      inputs.nixpkgs-vlc.legacyPackages.${pkgs.stdenv.hostPlatform.system}.vlc
       # - communication
       discord
       telegram-desktop

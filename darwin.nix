@@ -126,7 +126,7 @@ in
     raycast
     monitorcontrol
     orbstack
-    jetbrains.datagrip
+    datagrip
     obsidian
     _1password-gui
   ];

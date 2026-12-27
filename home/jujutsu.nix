@@ -4,14 +4,14 @@
     enable = true;
     settings = {
       signing = {
-        # sign at push time only (git.sign-on-push): "own" runs the signer on
+        # sign at push time only (revsets.git-sign-on-push): "own" runs the signer on
         # every rewrite, and through 1Password each call takes seconds
         behavior = "drop";
         backend = "ssh";
         key = user.ssh-pub-key;
       };
       # lazily signing only on push
-      git.sign-on-push = true;
+      revsets.git-sign-on-push = "~signed() & mine()";
       user = {
         name = user.username;
         email = user.email;

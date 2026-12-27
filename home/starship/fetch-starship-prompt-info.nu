@@ -65,7 +65,7 @@ def aqi_text [aqi: int]: nothing -> string {
 }
 
 # Fetch PR review requests from GitHub
-def fetch_pr_reviews []: nothing -> record {
+def fetch_pr_reviews []: nothing -> oneof<record, nothing> {
     let now = (date now | into int) // 1_000_000_000
 
     try {
@@ -83,7 +83,7 @@ def fetch_pr_reviews []: nothing -> record {
 }
 
 # Fetch contribution streak from GitHub
-def fetch_streak []: nothing -> record {
+def fetch_streak []: nothing -> oneof<record, nothing> {
     let now = (date now | into int) // 1_000_000_000
 
     try {
@@ -134,7 +134,7 @@ def fetch_streak []: nothing -> record {
 }
 
 # Fetch weather from Open-Meteo
-def fetch_weather []: nothing -> record {
+def fetch_weather []: nothing -> oneof<record, nothing> {
     let now = (date now | into int) // 1_000_000_000
 
     try {
@@ -153,7 +153,7 @@ def fetch_weather []: nothing -> record {
 }
 
 # Fetch sunrise/sunset from Open-Meteo
-def fetch_sun []: nothing -> record {
+def fetch_sun []: nothing -> oneof<record, nothing> {
     let now = (date now | into int) // 1_000_000_000
 
     try {
@@ -189,7 +189,7 @@ def fetch_sun []: nothing -> record {
 }
 
 # Fetch AQI from Open-Meteo
-def fetch_aqi []: nothing -> record {
+def fetch_aqi []: nothing -> oneof<record, nothing> {
     let now = (date now | into int) // 1_000_000_000
 
     try {

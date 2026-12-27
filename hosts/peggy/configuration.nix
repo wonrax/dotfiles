@@ -11,8 +11,6 @@
 }:
 
 {
-  boot.initrd.systemd.enable = true; # SystemD as PID1 for faster Plymouth and TTY resolution initialization
-
   # Bootloader.
   # boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -38,7 +36,6 @@
   boot.plymouth.enable = true;
   # Enable "Silent boot"
   boot.consoleLogLevel = 3;
-  boot.initrd.verbose = false;
   boot.kernelParams = [
     "quiet"
     "splash"
@@ -129,7 +126,7 @@
   # scope sits for the full 90s stop timeout before systemd SIGKILLs it, which
   # blocks user@1000 from stopping and stalls shutdown ~90s. Cap the user-unit
   # stop timeout so a stuck session app is killed quickly instead.
-  systemd.user.extraConfig = "DefaultTimeoutStopSec=10s";
+  systemd.user.settings.Manager.DefaultTimeoutStopSec = "10s";
   programs.qylock = {
     enable = true;
     # clockwork has no top-level theme; its variants live in subdirs

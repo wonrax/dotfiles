@@ -195,7 +195,7 @@ in
     };
 
     # Journal grew to 4 GB on yorgos; Vector already ships logs off-box.
-    services.journald.extraConfig = "SystemMaxUse=500M";
+    services.journald.settings.Journal.SystemMaxUse = "500M";
 
     systemd.services.podman-auto-update = {
       enable = config.virtualisation.podman.enable;

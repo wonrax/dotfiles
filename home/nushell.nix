@@ -98,7 +98,7 @@
       $env.config.completions.external.completer = $external_completer
       $env.config.keybindings ++= [
         {
-          name: completion_menu
+          name: completion_menu_or_next
           modifier: none
           keycode: tab
           mode: [ emacs, vi_normal, vi_insert ]

@@ -2,7 +2,7 @@
   description = "wonrax's nix* configuration";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     nixpkgs-vlc.url = "github:NixOS/nixpkgs/a9858885e197f984d92d7fe64e9fff6b2e488d40";
@@ -12,12 +12,12 @@
     nixpkgs-neovim.url = "github:NixOS/nixpkgs/832efc09b4caf6b4569fbf9dc01bec3082a00611";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -52,18 +52,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    starship-jj = {
-      url = "gitlab:lanastara_foss/starship-jj";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     dms = {
-      url = "github:AvengeMedia/DankMaterialShell/stable";
+      url = "github:duxlabs-dev/dux-shell/stable";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
     dms-plugin-registry = {
-      url = "github:AvengeMedia/dms-plugin-registry";
+      url = "github:duxlabs-dev/dux-plugin-registry";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
@@ -82,14 +77,14 @@
     # clicked (DMS/quickshell never tells niri to focus the app). Not a flake;
     # packaged in nixos/desktop/niri.nix.
     niri-notify-focus = {
-      url = "github:Oaklight/niri-notify-focus/v0.2.1";
+      url = "github:Oaklight/niri-notify-focus/v0.2.4";
       flake = false;
     };
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/release-26.05";
+      url = "github:nix-community/NixOS-WSL/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -163,7 +158,6 @@
       };
 
       overlays = final: prev: {
-        starship-jj = inputs.starship-jj.packages.${final.stdenv.hostPlatform.system}.default;
         neovim = inputs.nixpkgs-neovim.legacyPackages.${final.stdenv.hostPlatform.system}.neovim;
         diffui = inputs.diffui.packages.${final.stdenv.hostPlatform.system}.default;
         jj-musubi = final.callPackage ./pkgs/jj-musubi.nix { };
