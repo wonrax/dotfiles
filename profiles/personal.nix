@@ -22,11 +22,6 @@
     trusted-users = [ user.username ];
   };
   nix.optimise.automatic = true;
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 30d";
-  };
 
   time.timeZone = "Asia/Ho_Chi_Minh";
 
@@ -63,5 +58,11 @@
   programs.nh = {
     enable = true;
     flake = "/home/${user.username}/.dotfiles";
+    # Deletes old generations and stale result and direnv links, then collects garbage
+    clean = {
+      enable = true;
+      dates = "weekly";
+      extraArgs = "--keep 5 --keep-since 30d";
+    };
   };
 }

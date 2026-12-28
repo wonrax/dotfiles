@@ -133,13 +133,6 @@ in
       shell = pkgs.nushell;
     };
 
-    home-manager.users.${user.username} = {
-      imports = [ ../features/nushell/home.nix ];
-      nix.gc = {
-        automatic = true;
-        dates = "weekly";
-        options = "--delete-older-than 30d";
-      };
-    };
+    home-manager.users.${user.username}.imports = [ ../features/nushell/home.nix ];
   };
 }

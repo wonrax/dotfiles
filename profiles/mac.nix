@@ -1,5 +1,10 @@
 # The Macs, on nix-darwin.
-{ pkgs, user, ... }:
+{
+  lib,
+  pkgs,
+  user,
+  ...
+}:
 {
   imports = [
     ../features/hermes/mac
@@ -11,6 +16,24 @@
 
   # Determinate Nix manages itself: its settings, updates and garbage collection
   nix.enable = false;
+
+  # Garbage collection can't free what old generations still use, and nothing else deletes those.
+  # nix-darwin has programs.nh.clean for this, but it requires nix.enable.
+  launchd.daemons.nh-clean = {
+    path = [
+      "/nix/var/nix/profiles/default/bin" # Determinate's nix
+      "/usr/bin"
+      "/bin"
+    ];
+    command = "${lib.getExe pkgs.nh} clean all --keep 5 --keep-since 30d";
+    serviceConfig.StartCalendarInterval = [
+      {
+        Weekday = 7;
+        Hour = 12;
+        Minute = 0;
+      }
+    ];
+  };
 
   # Define this so that home-manager won't complain about null home path
   users.users.${user.username}.home = "/Users/${user.username}";
