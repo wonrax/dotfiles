@@ -92,7 +92,7 @@
 
   server.vector = {
     enable = true;
-    environmentFiles = [ /etc/vector/.env ];
+    environmentFiles = [ "/etc/vector/.env" ];
   };
 
   system.stateVersion = "25.05";
