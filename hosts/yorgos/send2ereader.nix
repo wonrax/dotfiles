@@ -1,8 +1,4 @@
-{
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 # send2ereader — upload an ebook from a phone/laptop, fetch it from the
 # Kobo/Kindle built-in browser (kobo.wrx.sh). Upstream publishes no image, so
 # we pin the source with nix and `podman build` the upstream Dockerfile on the
@@ -22,7 +18,7 @@ in
 {
   # Builds the image once per pinned rev. Needs network: the Dockerfile pulls
   # node:lts-alpine and downloads kepubify/kindlegen/pdfCropMargins.
-  systemd.services."podman-build-send2ereader" = {
+  systemd.services.podman-build-send2ereader = {
     path = [ pkgs.podman ];
     serviceConfig = {
       Type = "oneshot";
@@ -39,19 +35,20 @@ in
     wants = [ "network-online.target" ];
   };
 
-  virtualisation.oci-containers.containers.send2ereader = {
+  dotfiles.containerApps.send2ereader = {
     inherit image;
-    # Uploads live in the container's ephemeral /usr/src/app/uploads and are
-    # wiped on every start by the app itself, so no volume.
-    ports = [ "127.0.0.1:3001:3001" ];
-    log-driver = "journald";
-    extraOptions = [
-      "--memory=512m"
-    ];
+    autoUpdate = false;
+    containers.send2ereader = {
+      # Uploads stay inside the container, and the app wipes them on every start
+      port = {
+        host = 3001;
+        container = 3001;
+      };
+      extraOptions = [ "--memory=512m" ];
+    };
   };
 
-  systemd.services."podman-send2ereader" = {
-    serviceConfig.Restart = lib.mkOverride 90 "always";
+  systemd.services.podman-send2ereader = {
     after = [ "podman-build-send2ereader.service" ];
     requires = [ "podman-build-send2ereader.service" ];
   };

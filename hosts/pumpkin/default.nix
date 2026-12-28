@@ -125,7 +125,6 @@ in
   home-manager.users.${user.username}.home.stateVersion = "25.05";
   home-manager.useGlobalPkgs = true;
 
-
   networking.networkmanager = {
     enable = true;
     wifi.powersave = false;

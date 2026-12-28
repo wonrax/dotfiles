@@ -304,6 +304,10 @@
       # Requires `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];` on the
       # builder host (configured in hosts/peggy/configuration.nix).
       packages.x86_64-linux.pumpkin-image = self.pumpkin-image.config.system.build.sdImage;
+
+      checks.x86_64-linux.container-apps =
+        nixpkgs.legacyPackages.x86_64-linux.callPackage ./features/container-apps/vm-test.nix
+          { inherit opnix; };
       # pkgsCross is avoided here because it rebuilds the whole dependency
       # chain from scratch, which takes comically long compared to binfmt.
 

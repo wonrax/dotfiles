@@ -15,16 +15,17 @@
         PUID = "0"; # to let Plex manage library files (as root)
         PGID = "0";
       };
+      # Open to the local network, for TVs and phones
       ports = [
-        "9000:32400"
-        # "1900:1900/udp" # This port is often already in use by other services
-        "5353:5353/udp"
-        "8324:8324"
-        "32410:32410/udp"
-        "32412:32412/udp"
-        "32413:32413/udp"
-        "32414:32414/udp"
-        "32469:32469"
+        "0.0.0.0:9000:32400"
+        # "0.0.0.0:1900:1900/udp" # This port is often already in use by other services
+        "0.0.0.0:5353:5353/udp"
+        "0.0.0.0:8324:8324"
+        "0.0.0.0:32410:32410/udp"
+        "0.0.0.0:32412:32412/udp"
+        "0.0.0.0:32413:32413/udp"
+        "0.0.0.0:32414:32414/udp"
+        "0.0.0.0:32469:32469"
       ];
       volumes = [
         "/var/lib/plex/config:/config"

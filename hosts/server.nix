@@ -21,6 +21,7 @@ in
 {
   imports = [
     inputs.home-manager.nixosModules.home-manager
+    ../features/container-apps/nixos.nix
     ../features/tailnet/nixos.nix
     ../features/vector/nixos.nix
   ];
