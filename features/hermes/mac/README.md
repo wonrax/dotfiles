@@ -6,7 +6,7 @@ Pumpkin delegates Mac tasks using the authenticated A2A peer `chauffeur`.
 Delegated conversations retain their A2A context ID; memory and session
 databases remain separate on the two machines.
 
-Both agents import `home/hermes/common.nix` for the model, web backend,
+Both agents import `features/hermes/common.nix` for the model, web backend,
 MCP servers, enabled skills, toolsets, memory settings, daily session reset,
 and idle compaction. The Mac keeps its own `SOUL.md` role file and adds Cua
 computer use and the desktop launcher.

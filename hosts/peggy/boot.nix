@@ -16,7 +16,6 @@
     default = "saved";
     timeoutStyle = "hidden";
     gfxmodeEfi = "2560x1440";
-    # Only one of these two can be enabled
     minegrub-theme = {
       enable = false;
       splash = "Fully reproducible btw!";

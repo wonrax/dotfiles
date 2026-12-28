@@ -28,7 +28,7 @@
       # [Theme]CursorTheme alone shows the default X cursor: libXcursor's
       # compiled-in search path (~/.icons, the libxcursor store path, ...) does
       # not include /run/current-system/sw/share/icons, the only place Bibata is
-      # installed (environment.systemPackages, nixos/desktop/niri.nix), so the greeter
+      # installed (environment.systemPackages, features/niri/nixos.nix), so the greeter
       # can't resolve the theme. GreeterEnvironment is the channel that reaches
       # the greeter process; XCURSOR_PATH is the actual missing ingredient.
       General.GreeterEnvironment = "XCURSOR_THEME=Bibata-Modern-Classic,XCURSOR_SIZE=24,XCURSOR_PATH=/run/current-system/sw/share/icons";
@@ -47,7 +47,7 @@
       enableWindup = true;
     };
     # Provides the `qylock-lock` quickshell lockscreen, bound to Super+Alt+L in
-    # nixos/desktop/dms.nix. Shares the same theme as the greeter.
+    # features/dms/nixos.nix. Shares the same theme as the greeter.
     quickshell.enable = true;
   };
 }

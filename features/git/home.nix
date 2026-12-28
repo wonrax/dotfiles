@@ -1,4 +1,9 @@
-{ pkgs, user, ... }:
+{
+  lib,
+  pkgs,
+  user,
+  ...
+}:
 {
   programs.git = {
     enable = true;
@@ -11,24 +16,22 @@
       pull.rebase = false;
       pull.ff = true;
 
-      merge.conflictStyle = "diff3";
-
       commit.gpgsign = true;
       gpg.format = "ssh";
 
-      # diff.tool selects difft as `git diff`'s engine; difftool.difftastic.cmd
-      # wires up `git difftool` (aliased to `git dft`); pager.difftool pipes
-      # difftool output through delta. core.pager runs delta on `git log/show`.
+      merge.conflictStyle = "diff3";
+
+      # `git dft` shows structural diffs with difftastic. Plain `git diff` and `git log` go through delta.
+      alias.dft = "difftool";
       diff = {
         colorMoved = "default";
-        tool = "${pkgs.difftastic}/bin/difft";
+        tool = "difftastic";
       };
       difftool = {
         prompt = false;
-        difftastic.cmd = "${pkgs.difftastic}/bin/difft '$LOCAL' '$REMOTE'";
+        difftastic.cmd = ''${lib.getExe pkgs.difftastic} "$LOCAL" "$REMOTE"'';
       };
       pager.difftool = true;
-      alias.dft = "difftool";
 
       core.pager = "${pkgs.delta}/bin/delta";
       interactive.diffFilter = "${pkgs.delta}/bin/delta --color-only --detect-dark-light always";

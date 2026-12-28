@@ -71,7 +71,7 @@
 
     # Standalone daemon that focuses the source window when a notification is
     # clicked (DMS/quickshell never tells niri to focus the app). Not a flake;
-    # packaged in nixos/desktop/niri.nix.
+    # packaged in features/niri/nixos.nix.
     niri-notify-focus = {
       url = "github:Oaklight/niri-notify-focus/v0.2.4";
       flake = false;

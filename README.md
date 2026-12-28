@@ -1,60 +1,62 @@
 # wonrax's dotfiles
 
-This repository began as a collection of dotfiles but has evolved into a
-comprehensive Nix configuration for my NixOS system and Home Manager setup,
-supporting both MacOS and NixOS environments. While the legacy installation
-script method remains available for situations where NixOS or Home Manager is
-not desired, it is no longer actively maintained.
+Nix configuration for my NixOS machines and Macs.
 
-- Clone this repository to `~/.dotfiles`
-- Subsequent commands are expected to be run from the repository root
+| Path | What's in it |
+| --- | --- |
+| `hosts/` | One entry per machine. `hosts/default.nix` lists them all. |
+| `profiles/` | What a type of machine gets: `desktop`, `personal`, `server`, `mac`, and `home` for Home Manager. |
+| `features/` | One folder per feature, with a module for each place it configures: `nixos.nix`, `darwin.nix`, `home.nix`. |
+| `lib/` | `mkHost`, which builds every machine, and the deploy-rs setup. |
+| `pkgs/` | Packages that aren't in nixpkgs, and the overlay. |
+| `.config/` | Config files that are linked rather than generated, so edits apply without a switch. |
 
-## NixOS
+The repository has to be cloned to `~/.dotfiles`, since the links into `.config/` point there.
 
-Simply run `nixos-rebuild` to apply the configuration including Home Manager
-configuration.
+## Adding things
 
-```shell
-sudo nixos-rebuild switch --flake .
+A feature that only one machine uses can stay in that machine's folder. Once a second machine or a
+second platform needs it, move it to `features/` and import it from a profile or from the hosts.
+Options that I define are all under `dotfiles.*`.
+
+Web apps in containers go through `dotfiles.containerApps`. The comment at the top of
+`features/container-apps/nixos.nix` has an example.
+
+## Applying
+
+On NixOS:
+
+```nu
+nh os switch
 ```
 
-## Home Manager standalone
+On macOS, with [Determinate Nix](https://github.com/DeterminateSystems/nix-installer) installed:
 
-If you want to use only the Home Manager configuration, or if you're on macOS,
-you can use Home Manager standalone. This requires Nix to be installed - the
-[Determinate Nix
-Installer](https://github.com/DeterminateSystems/nix-installer) is recommended.
-
-When applying the Home Manager configuration for the first time, you'll need to
-install Home Manager itself. Run the following commands in a temporary
-nix-shell to install Home Manager:
-
-```shell
-nix-channel --add https://github.com/nix-community/home-manager/archive/release-24.11.tar.gz home-manager
-nix-channel --update
-nix-shell -p home-manager --run "home-manager switch --flake ."
+```nu
+sudo darwin-rebuild switch --flake ~/.dotfiles
 ```
 
-After the initial installation, subsequent updates can be applied with the
-following command since Home Manager is now installed as part of your
-configuration:
+The servers are deployed from another machine:
 
-```shell
-home-manager switch --flake .
+```nu
+nix run .#deploy-pumpkin
+nix run .#deploy-yorgos
 ```
 
-**Note that neovim and tmux plugins are managed by their respective plugin
-managers, so you'll need to install them manually after the initial
-configuration is applied.**
+The work laptop is built from a repository of its own, which extends `hosts/wsl` through `lib.mkWsl`.
 
-## Legacy method
+## Checking
 
-- Run install.sh to install the dependencies and config files
-- Things must be done manually after install:
-    - Install tmux if not present, then install tmux plugin manager and the
-    plugins by pressing `prefix + I` while inside tmux
-    - Install Cascadia Code NF fonts which is required by my alacritty config
-    and can be found here: https://github.com/microsoft/cascadia-code
-    - For neovim, some plugins may require go so please do install it:
-    https://go.dev/doc/install
+`nix fmt` formats the Nix files. The container module has a test that runs in virtual machines:
 
+```nu
+nix build .#checks.x86_64-linux.container-apps
+```
+
+## Secrets
+
+Servers read their secrets from 1Password through [opnix](https://github.com/brizzbuzz/opnix), with a
+service account token in `/etc/opnix-token`. Modules refer to them as `op://host-<name>/<item>/<field>`.
+
+`nix.nu` has commands to build and flash pumpkin's SD card. Copy `pi-secrets.nix.template` to
+`pi-secrets.nix` and fill it in first.

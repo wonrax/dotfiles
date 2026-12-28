@@ -15,7 +15,7 @@
 #
 # The agent skill ships in $out/share/jj-musubi/skills, fetched from the same
 # tag rather than a flake input, so it can never drift from the binary it
-# describes. home/common.nix links it into every agent's skills dir.
+# describes. features/agents links it into every agent's skills dir.
 {
   lib,
   stdenvNoCC,

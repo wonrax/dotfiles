@@ -2,7 +2,6 @@
   inputs,
   modulesPath,
   user,
-  config,
   lib,
   ...
 }:

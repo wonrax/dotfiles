@@ -66,7 +66,7 @@ in
       delta
       jq
       diffui
-      # jj live sync through the hub on pumpkin (hosts/pumpkin/musubi.nix)
+      # jj live sync through the hub on pumpkin (features/musubi/hub.nix)
       jj-musubi
 
       # .::= Devel =::.
