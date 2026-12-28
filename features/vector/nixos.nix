@@ -20,7 +20,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    systemd.services.vector.serviceConfig.EnvironmentFile = cfg.environmentFile;
+    systemd.services.vector = {
+      serviceConfig.EnvironmentFile = cfg.environmentFile;
+      # Since 0.57, Vector only fills in $NRIA_LICENSE_KEY below when this is set. Without it, New Relic
+      # answers everything with 403, which Vector logs for the health check but not for what it sends.
+      environment.VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION = "true";
+    };
 
     services.vector = {
       enable = true;
