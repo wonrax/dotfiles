@@ -72,13 +72,6 @@
 
   virtualisation.podman.enable = true;
 
-  # Allow pulling arbitrary container images from the internet.
-  environment.etc."policy.json".text = ''
-    {
-      "default": [{"type": "insecureAcceptAnything"}]
-    }
-  '';
-
   # Enable container name DNS for all Podman networks.
   networking.firewall.interfaces =
     let

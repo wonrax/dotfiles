@@ -3,7 +3,6 @@
 # modules (niri, dms, gnome) are imported here but each is gated behind its
 # own enable option, set per host.
 {
-  inputs,
   user,
   pkgs,
   unstablePkgs,
@@ -38,8 +37,6 @@
       # - entertainment
       spotify
       plex-desktop
-      # Pin VLC to 3.0.20 since 21 has an audio bug
-      inputs.nixpkgs-vlc.legacyPackages.${pkgs.stdenv.hostPlatform.system}.vlc
       # - communication
       discord
       telegram-desktop

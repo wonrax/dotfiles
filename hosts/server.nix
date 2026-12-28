@@ -59,6 +59,9 @@ in
       ];
     };
 
+    # Hard-links identical files in the store
+    nix.optimise.automatic = true;
+
     boot.loader.grub.configurationLimit = 8;
 
     time.timeZone = "Asia/Ho_Chi_Minh";
@@ -69,6 +72,19 @@ in
         size = cfg.swapSize;
       }
     ];
+
+    # Compressed swap in memory. It comes before the swap file, which is so slow that a service paged
+    # out to pumpkin's eMMC once took over 10 seconds to answer. Swapping to memory is cheap, so do it
+    # early (the default of 60 assumes a disk) and one page at a time.
+    zramSwap = {
+      enable = true;
+      algorithm = "zstd";
+      memoryPercent = 50;
+    };
+    boot.kernel.sysctl = {
+      "vm.swappiness" = 150;
+      "vm.page-cluster" = 0;
+    };
 
     environment.systemPackages =
       with pkgs;

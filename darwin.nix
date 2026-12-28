@@ -80,23 +80,9 @@ let
 
 in
 {
-  nix.enable = false; # determinate nix
+  # Determinate Nix manages itself: its settings, updates and garbage collection
+  nix.enable = false;
   nixpkgs.config.allowUnfree = true;
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-  # disabled because this requires nix.enabled + determinate nix already has periodic GC
-  # nix.gc = {
-  #   automatic = true;
-  #   interval = {
-  #     Weekday = 0;
-  #     Hour = 5;
-  #     Minute = 0;
-  #   };
-  #   options = "--delete-older-than 30d";
-  # };
-
   # Define this so that home-manager won't complain about null home path
   users.users.${user.username}.home = "/Users/${user.username}";
 

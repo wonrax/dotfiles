@@ -7,7 +7,6 @@
   lib,
   user,
   unstablePkgs,
-  inputs,
   ...
 }:
 let
@@ -140,7 +139,7 @@ in
   xdg.configFile."ghostty/cursor_blaze_no_trail.glsl".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfilesDir}/.config/ghostty/cursor_blaze_no_trail.glsl";
 
-  xdg.configFile."fish/completions/nix.fish".source = "${inputs.nix}/misc/fish/completion.fish";
+  xdg.configFile."fish/completions/nix.fish".source = "${pkgs.nix}/share/fish/vendor_completions.d/nix.fish";
 
   # Shared agent instructions + skills, fanned out to every tool's config dir.
   # Source lives in .config/agents/ (was .config/opencode/).
