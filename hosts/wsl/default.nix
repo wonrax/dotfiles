@@ -1,4 +1,5 @@
-# NixOS-WSL host (work laptop, Windows user `hai.ha`).
+# NixOS-WSL host (work laptop, Windows user `hai.ha`). Built by ~/work/opswat-wsl,
+# which adds the work-only modules (flake.nix, lib.mkWsl).
 #
 # Builds on the headless ../../nixos/core only; the GUI apps, desktop session
 # and hardware bits in ../../nixos/desktop stay with peggy. Windows Terminal is

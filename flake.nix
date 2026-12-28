@@ -232,14 +232,23 @@
         ];
       };
 
-      nixosConfigurations.opswat-wsl = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = commonSpecialArgs user "x86_64-linux";
-        modules = [
-          { nixpkgs.overlays = [ overlays ]; }
-          ./hosts/wsl
-        ];
-      };
+      # The work laptop is built from its own repository, ~/work/opswat-wsl,
+      # which adds its modules to hosts/wsl through this.
+      lib.mkWsl =
+        modules:
+        nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = commonSpecialArgs user "x86_64-linux";
+          modules = [
+            { nixpkgs.overlays = [ overlays ]; }
+            ./hosts/wsl
+          ]
+          ++ modules;
+        };
+
+      # Only the base, for checking it. Not named after the host, so that
+      # `nh os switch` in here can't replace the full system with it.
+      nixosConfigurations.wsl = self.lib.mkWsl [ ];
 
       darwinConfigurations = {
         wonraxs-macbook-air = mkDarwin user 6 "25.11";
