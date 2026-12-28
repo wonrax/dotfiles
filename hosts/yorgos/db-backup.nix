@@ -1,103 +1,106 @@
-{ pkgs, unstablePkgs, ... }:
-
+# Dumps every PostgreSQL database to S3 each night and reports to Discord, whether it worked or not.
+# Files that the apps keep outside of Postgres are not backed up.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and DISCORD_TOKEN
+  envFile = "/etc/wrx-sh/.env";
+
   bucketName = "wrx-sh";
   region = "ap-east-1";
   prefix = "wrx-sh-postgres-backup/";
   filename = "yorgos-backup";
-  numVersionsToKeep = 5; # 0 disables pruning
+  versionsToKeep = 5;
   notifyChannelId = "1410446590472224888";
 
-  backupScript = pkgs.writeShellScript "db-backup.sh" ''
-    set -euo pipefail
-    set -a
+  # Reads the message from stdin.
+  notifyDiscord = pkgs.writeShellApplication {
+    name = "db-backup-notify";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = ''
+      : "''${DISCORD_TOKEN:?DISCORD_TOKEN must be set}"
+      jq --raw-input --slurp '{ content: . }' \
+        | curl --fail --silent --show-error --max-time 30 --retry 5 --retry-all-errors --output /dev/null \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bot $DISCORD_TOKEN" \
+            --data @- \
+            "https://discord.com/api/v10/channels/${notifyChannelId}/messages"
+    '';
+  };
 
-    : "''${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID must be set}"
-    : "''${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY must be set}"
-    : "''${DISCORD_TOKEN:?DISCORD_TOKEN must be set}"
+  backup = pkgs.writeShellApplication {
+    name = "db-backup";
+    runtimeInputs = [
+      config.services.postgresql.package # pg_dumpall has to match the server
+      notifyDiscord
+      pkgs.awscli2
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gnugrep
+      pkgs.gzip
+    ];
+    text = ''
+      : "''${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID must be set}"
+      : "''${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY must be set}"
+      export AWS_DEFAULT_REGION=${region}
 
-    now="''$(date +%Y%m%d%H%M%S)"
-    file_ext="sql.gz"
-    backup_filename="''${now}-${filename}.''${file_ext}"
-    fullpath="${bucketName}/${prefix}''${backup_filename}"
-    s3_url="s3://''${fullpath}"
+      name="$(date +%Y%m%d%H%M%S)-${filename}.sql.gz"
+      url="s3://${bucketName}/${prefix}$name"
 
-    echo "Backing up database and uploading to ''${s3_url}..."
+      echo "Backing up to $url"
+      # When the dump breaks off, aws still uploads what it got. Remove that, so it can't pass for a
+      # backup or push a good one out below.
+      if ! pg_dumpall -U postgres | gzip | aws s3 cp - "$url"; then
+        aws s3 rm "$url" || true
+        exit 1
+      fi
 
-    pg_dumpall -U postgres \
-      | gzip \
-      | aws s3 cp - "''${s3_url}" --region "${region}"
+      size=$(aws s3api head-object --bucket ${bucketName} --key "${prefix}$name" \
+        --query ContentLength --output text)
 
-    # Get the size of the uploaded file
-    file_size_bytes="''$(aws s3api head-object --bucket "${bucketName}" --key "${prefix}''${backup_filename}" --region "${region}" --query 'ContentLength' --output text)"
-    file_size_mb="''$(echo "scale=2; ''${file_size_bytes} / 1024 / 1024" | bc)"
-
-    discord_content=$(echo '${
-      builtins.toJSON {
-        content = ''
-          ✅ yorgos database has been backed up
-
-          **File:** `$backup_filename`
-          **Size:** $file_size_mb MB
-          **S3 URL:** `$s3_url`
-        '';
-      }
-    }' | envsubst)
-
-    # Send Discord notification
-    echo "Sending Discord notification..."
-    curl -H "Content-Type: application/json" \
-         -H "Authorization: Bot ''${DISCORD_TOKEN}" \
-         -X POST \
-         -d "$discord_content" \
-         "https://discord.com/api/v10/channels/${notifyChannelId}/messages" \
-      || echo "Failed to send Discord notification"
-
-    if [ "${builtins.toString numVersionsToKeep}" = "0" ]; then
-      echo "Retention disabled; keeping all versions."
-      exit 0
-    fi
-
-    echo "Removing older versions (if any)..."
-    files="''$(aws s3api list-objects --region "${region}" --bucket "${bucketName}" \
-      --prefix "${prefix}" \
-      --query 'Contents[].{Key: Key}' \
-      --output text || true)"
-
-    if [ -n "''${files}" ]; then
-      echo "''${files}" \
-        | grep -oE "^${prefix}[0-9]{14}-${filename}\\.''${file_ext}$" \
+      echo "Removing older versions"
+      aws s3api list-objects-v2 --bucket ${bucketName} --prefix ${prefix} \
+        --query 'Contents[].[Key]' --output text \
+        | { grep -E '^${prefix}[0-9]{14}-${filename}\.sql\.gz$' || true; } \
         | sort -r \
-        | tail -n "+${builtins.toString (numVersionsToKeep + 1)}" \
-        | xargs -r -I {} aws s3 rm "s3://${bucketName}/{}" --region "${region}"
-    fi
+        | tail -n +${toString (versionsToKeep + 1)} \
+        | xargs -r -I {} aws s3 rm "s3://${bucketName}/{}"
 
-    exit 0
-  '';
+      # The backup is fine even if nobody hears of it
+      db-backup-notify <<EOF || echo "Failed to send the Discord notification" >&2
+      ✅ ${config.networking.hostName} database has been backed up
 
+      **File:** \`$name\`
+      **Size:** $(numfmt --to=iec --suffix=B "$size")
+      **S3 URL:** \`$url\`
+      EOF
+    '';
+  };
 in
 {
-  systemd.services."db-backup" = {
-    description = "Daily PostgreSQL backup to S3 (yorgos)";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    path = with pkgs; [
-      awscli2
-      bc
-      coreutils
-      curl
-      findutils
-      envsubst
-      gnugrep
-      gzip
-      unstablePkgs.postgresql_18 # use the same postgres version as the server
+  systemd.services.db-backup = {
+    description = "Daily PostgreSQL backup to S3";
+    after = [
+      "network-online.target"
+      "postgresql.target"
     ];
-
+    wants = [ "network-online.target" ];
+    onFailure = [ "db-backup-failed.service" ];
+    environment.HOME = "/tmp"; # aws keeps a cache
     serviceConfig = {
-      EnvironmentFile = "/etc/wrx-sh/.env";
       Type = "oneshot";
       User = "postgres";
-      ExecStart = backupScript;
+      EnvironmentFile = envFile;
+      ExecStart = lib.getExe backup;
+      # An upload that hangs should count as a failure too
+      TimeoutStartSec = "1h";
       ProtectSystem = "strict";
       ProtectHome = true;
       PrivateTmp = true;
@@ -109,15 +112,26 @@ in
       DevicePolicy = "closed";
       CapabilityBoundingSet = "";
       SystemCallFilter = "@system-service";
-      ReadWritePaths = [
-        "/tmp"
-        "/run"
-      ];
     };
   };
 
-  systemd.timers."db-backup" = {
-    description = "Timer for daily PostgreSQL backup to S3 (yorgos)";
+  systemd.services.db-backup-failed = {
+    description = "Report a failed PostgreSQL backup to Discord";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      DynamicUser = true;
+      EnvironmentFile = envFile;
+    };
+    script = ''
+      echo '❌ ${config.networking.hostName} database backup failed. See `journalctl -u db-backup`.' \
+        | ${lib.getExe notifyDiscord}
+    '';
+  };
+
+  systemd.timers.db-backup = {
+    description = "Daily PostgreSQL backup to S3";
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnCalendar = "daily";

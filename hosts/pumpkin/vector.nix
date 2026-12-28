@@ -1,18 +1,12 @@
+{ config, ... }:
 {
-  config,
-  user,
-  ...
-}:
-{
-  services.onepassword-secrets.secrets = {
-    vector = {
-      reference = "op://host-pumpkin/vector/envfile";
-      owner = user.username;
-    };
+  services.onepassword-secrets.secrets.vector = {
+    reference = "op://host-pumpkin/vector/envfile";
+    services = [ "vector" ];
   };
 
-  server.vector = {
+  dotfiles.vector = {
     enable = true;
-    environmentFiles = [ config.services.onepassword-secrets.secretPaths.vector ];
+    environmentFile = config.services.onepassword-secrets.secretPaths.vector;
   };
 }

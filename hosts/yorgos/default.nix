@@ -90,9 +90,9 @@
 
   virtualisation.oci-containers.backend = "podman";
 
-  server.vector = {
+  dotfiles.vector = {
     enable = true;
-    environmentFiles = [ "/etc/vector/.env" ];
+    environmentFile = "/etc/vector/.env";
   };
 
   system.stateVersion = "25.05";

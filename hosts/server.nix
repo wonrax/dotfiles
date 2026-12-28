@@ -22,6 +22,7 @@ in
   imports = [
     inputs.home-manager.nixosModules.home-manager
     ../features/tailnet/nixos.nix
+    ../features/vector/nixos.nix
   ];
 
   options.server = {
@@ -43,38 +44,9 @@ in
         use 1Password Secrets in your NixOS configuration.
       '';
     };
-
-    vector = {
-      enable = mkOption {
-        type = types.bool;
-        default = false;
-        description = ''
-          Enable the Vector log and metrics collector service.
-        '';
-      };
-      environmentFiles = mkOption {
-        type = types.listOf types.path;
-        default = [ ];
-        description = ''
-          List of environment files to load for the Vector service. This can be
-          used to provide secrets or configuration options via environment
-          variables.
-        '';
-      };
-    };
   };
 
   config = {
-    assertions = [
-      {
-        assertion = !cfg.vector.enable || cfg.vector.environmentFiles != [ ];
-        message = lib.concatStrings [
-          "Set services.vector.environmentFiles when services.vector.enable = true. "
-          "A license key is required."
-        ];
-      }
-    ];
-
     nix.settings = {
       experimental-features = [
         "nix-command"
@@ -219,104 +191,6 @@ in
       timerConfig = {
         OnCalendar = "hourly";
         Persistent = true;
-      };
-    };
-
-    systemd.services.vector = {
-      enable = cfg.vector.enable;
-      description = "Vector event and log aggregator";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" ];
-      requires = [ "network-online.target" ];
-      serviceConfig =
-        let
-          vectorSettings = {
-            sources = {
-              journald.type = "journald";
-              vector_metrics.type = "internal_metrics";
-              host_metrics = {
-                type = "host_metrics";
-                collectors = [
-                  "cpu"
-                  "disk"
-                  "filesystem"
-                  "load"
-                  "host"
-                  "memory"
-                  "network"
-                  "tcp"
-                ];
-              };
-            };
-
-            transforms = {
-              journald_parsed = {
-                type = "remap";
-                inputs = [ "journald" ];
-                source = ''
-                  structured, err =
-                    parse_syslog(.message) ??
-                    parse_common_log(.message) ??
-                    parse_key_value(.message)
-                  if err != null {
-                    . = merge(., structured)
-                  }
-                '';
-              };
-              journald_sampled = {
-                type = "sample";
-                inputs = [ "journald_parsed" ];
-                exclude = {
-                  type = "vrl";
-                  source = ''._SYSTEMD_UNIT != "vector.service"'';
-                };
-                # technically group_by is noop since we only include
-                # vector.service but this is future-proofing in case we want to
-                # include more units later
-                group_by = "{{ _SYSTEMD_UNIT }}";
-                ratio = 0.1; # 1% sample
-              };
-            };
-
-            sinks = {
-              newrelic_metrics = {
-                type = "new_relic";
-                inputs = [
-                  "vector_metrics"
-                  "host_metrics"
-                ];
-                account_id = "4240358";
-                api = "metrics";
-                license_key = "$NRIA_LICENSE_KEY";
-                region = "eu";
-              };
-              newrelic_logs = {
-                type = "new_relic";
-                inputs = [ "journald_sampled" ];
-                account_id = "4240358";
-                api = "logs";
-                license_key = "$NRIA_LICENSE_KEY";
-                region = "eu";
-              };
-            };
-          };
-          format = pkgs.formats.toml { };
-          conf = format.generate "vector.toml" vectorSettings;
-        in
-        {
-          ExecStart = "${lib.getExe pkgs.vector} --config ${conf}  --graceful-shutdown-limit-secs 30";
-          DynamicUser = true;
-          Restart = "always";
-          StateDirectory = "vector";
-          ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
-          AmbientCapabilities = "CAP_NET_BIND_SERVICE";
-          # This group is required for accessing journald.
-          SupplementaryGroups = "systemd-journal";
-          EnvironmentFile = cfg.vector.environmentFiles;
-        };
-      unitConfig = {
-        StartLimitIntervalSec = 10;
-        StartLimitBurst = 5;
       };
     };
 
