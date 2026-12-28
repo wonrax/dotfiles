@@ -1,4 +1,5 @@
 {
+  inputs,
   modulesPath,
   user,
   config,
@@ -7,7 +8,8 @@
 }:
 {
   imports = [
-    ../server.nix
+    inputs.disko.nixosModules.disko
+    ../../profiles/server.nix
 
     (modulesPath + "/profiles/qemu-guest.nix")
     ./disk-config.nix
@@ -46,8 +48,7 @@
     };
   };
 
-  server.swapSize = 4 * 1024; # 4 GiB swap file
-  server.opnix.enable = true;
+  dotfiles.server.swapSize = 4 * 1024;
 
   boot.loader.grub = {
     # no need to set devices, disko will add all devices that have a EF02 partition to the list already
@@ -69,19 +70,6 @@
   users.users.root.openssh.authorizedKeys.keys = [
     user.ssh-pub-key
   ];
-
-  virtualisation.podman.enable = true;
-
-  # Enable container name DNS for all Podman networks.
-  networking.firewall.interfaces =
-    let
-      matchAll = if !config.networking.nftables.enable then "podman+" else "podman*";
-    in
-    {
-      "${matchAll}".allowedUDPPorts = [ 53 ];
-    };
-
-  virtualisation.oci-containers.backend = "podman";
 
   dotfiles.vector = {
     enable = true;

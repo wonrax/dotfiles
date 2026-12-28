@@ -1,30 +1,16 @@
 # NixOS-WSL host (work laptop, Windows user `hai.ha`). Built by ~/work/opswat-wsl,
 # which adds the work-only modules (flake.nix, lib.mkWsl).
 #
-# Builds on the headless ../../nixos/core only; the GUI apps, desktop session
-# and hardware bits in ../../nixos/desktop stay with peggy. Windows Terminal is
+# Builds on the headless ../../profiles/personal.nix only; the GUI apps, desktop session
+# and hardware bits in ../../profiles/desktop.nix stay with peggy. Windows Terminal is
 # the terminal.
-#
-# 1Password runs on the Windows side, so the integrations go through Windows:
-#   - SSH agent: wsl2-ssh-agent relays the Windows `openssh-ssh-agent` named
-#     pipe (served by 1Password once "Use the SSH agent" is turned on in
-#     Settings -> Developer) to ~/.1password/agent.sock. That is the same path
-#     IdentityAgent points at on Linux in home/common.nix, so ssh, git and jj
-#     work without anything WSL-specific in the shared config.
-#   - Commit signing: op-ssh-sign-wsl.exe, 1Password's WSL signing helper.
 {
   inputs,
-  lib,
   pkgs,
   user,
   ...
 }:
 let
-  windowsUser = "hai.ha";
-  windowsHome = "/mnt/c/Users/${windowsUser}";
-  # App execution alias installed by the Microsoft Store build of 1Password.
-  opSshSign = "${windowsHome}/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe";
-
   # Work GitHub account. Repos under ~/work commit, sign and push as it;
   # everything else stays on the personal identity from flake.nix.
   work = {
@@ -38,7 +24,8 @@ in
 {
   imports = [
     inputs.nixos-wsl.nixosModules.default
-    ../../nixos/core
+    ../../profiles/personal.nix
+    ../../features/onepassword/wsl.nix
     ./rex.nix
   ];
 
@@ -50,6 +37,7 @@ in
   };
 
   networking.hostName = "opswat-wsl";
+  dotfiles.onepassword.windowsUser = "hai.ha";
 
   # Deploys to pumpkin build its aarch64 closure here.
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
@@ -66,9 +54,6 @@ in
   home-manager.users.${user.username} =
     { config, ... }:
     {
-      programs.git.settings.gpg.ssh.program = opSshSign;
-      programs.jujutsu.settings.signing.backends.ssh.program = opSshSign;
-
       # GitHub picks the account from whichever key authenticates first, and
       # the 1Password agent offers every key it holds. Pinning a public key
       # with IdentitiesOnly makes the agent sign with that key alone.
@@ -117,26 +102,6 @@ in
           signing.key = work.ssh-pub-key;
         }
       ];
-
-      # Relay 1Password's Windows SSH agent to the socket IdentityAgent uses.
-      systemd.user.services."1password-ssh-agent-bridge" = {
-        Unit.Description = "Relay the Windows 1Password SSH agent into WSL";
-        Service = {
-          ExecStartPre = "${pkgs.coreutils}/bin/rm -f %h/.1password/agent.sock";
-          ExecStart = lib.concatStringsSep " " [
-            (lib.getExe pkgs.wsl2-ssh-agent)
-            "-foreground"
-            "-socket %h/.1password/agent.sock"
-            "-powershell-path /mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe"
-          ];
-          Restart = "on-failure";
-          RestartSec = 3;
-        };
-        Install.WantedBy = [ "default.target" ];
-      };
-      home.file.".1password/.keep".text = "";
-
-      home.sessionVariables.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.1password/agent.sock";
 
       home.stateVersion = "26.05";
     };

@@ -29,7 +29,7 @@ let
     [musubi]
     auto-snapshot = true
   '';
-  common = import ../../../home/hermes/common.nix {
+  common = import ../../../features/hermes/common.nix {
     inherit
       inputs
       pkgs
@@ -51,7 +51,7 @@ let
     ];
     text = ''
       export GH_APP_KEY_PATH="''${GH_APP_KEY_PATH:-${config.services.onepassword-secrets.secretPaths.githubAppPrivateKey}}"
-      ${builtins.readFile ../../../home/hermes/gh-app.sh}
+      ${builtins.readFile ../../../features/hermes/gh-app.sh}
     '';
   };
 
@@ -209,10 +209,6 @@ in
       '';
     };
 
-    # Pin the flake registry's `nixpkgs` to the system's nixpkgs so ephemeral
-    # `nix run nixpkgs#...` invocations resolve to the already-cached rev.
-    nix.registry.nixpkgs.flake = inputs.nixpkgs;
-
     # Allow hermes to trigger a NixOS switch strictly from GitHub's `main`
     # branch without sudo or root access: nothing deploys until merged.
     systemd.services.yorgos-deploy = {
@@ -300,9 +296,9 @@ in
 
       workingDirectory = "/var/lib/hermes/workspace";
       documents = {
-        "dreamer/python-with-source.sh" = ../../../home/hermes/python-with-source.sh;
-        "dreamer/run.sh" = ../../../home/hermes/dreamer-run.sh;
-        "dreamer/test_memory_schema_compat.py" = ../../../home/hermes/test_memory_schema_compat.py;
+        "dreamer/python-with-source.sh" = ../../../features/hermes/python-with-source.sh;
+        "dreamer/run.sh" = ../../../features/hermes/dreamer-run.sh;
+        "dreamer/test_memory_schema_compat.py" = ../../../features/hermes/test_memory_schema_compat.py;
       };
 
       settings = lib.recursiveUpdate common.settings {

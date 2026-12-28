@@ -109,276 +109,70 @@
   };
 
   outputs =
-    {
-      self,
-      home-manager,
-      nixpkgs-unstable,
-      opnix,
-      nixpkgs,
-      disko,
-      darwin,
-      ...
-    }@inputs:
+    { self, nixpkgs, ... }@inputs:
     let
-      mapToAttrs =
-        list: keyFn: valueFn:
-        nixpkgs.lib.listToAttrs (map (item: nixpkgs.lib.nameValuePair (keyFn item) (valueFn item)) list);
+      inherit (import ./lib { inherit inputs; }) mkHost;
+      deploy = import ./lib/deploy.nix { inherit inputs; };
+      hosts = import ./hosts { inherit mkHost; };
 
-      forAllSystems =
-        fn:
-        nixpkgs.lib.genAttrs [
-          "x86_64-linux"
-          "aarch64-darwin"
-        ] fn;
-
-      user = {
-        username = "wonrax";
-        fullname = "Hai L. Ha-Huy";
-        email = "hahuylonghai2012@gmail.com";
-
-        # 1password general SSH key
-        ssh-pub-key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILcVnyW/bNR+hbNQ4utoprtSm8ONNFMER9lgLT9u9rVu";
-      };
-
-      commonSpecialArgs = user: arch: {
-        # Instantiated rather than taken from legacyPackages: that attr is a
-        # nixpkgs frozen with the default config, so `nixpkgs.config.allowUnfree`
-        # from the NixOS/darwin modules never reaches it and unfree unstable
-        # packages fail to eval.
-        unstablePkgs = import nixpkgs-unstable {
-          system = arch;
-          config.allowUnfree = true;
-        };
-        inherit
-          user
-          inputs
-          home-manager
-          ;
-      };
-
-      overlays = final: prev: {
-        neovim = inputs.nixpkgs-neovim.legacyPackages.${final.stdenv.hostPlatform.system}.neovim;
-        diffui = inputs.diffui.packages.${final.stdenv.hostPlatform.system}.default;
-        jj-musubi = final.callPackage ./pkgs/jj-musubi.nix { };
-      };
-
-      mkDarwin =
-        user: darwinStateVersion: homeStateVersion:
-        darwin.lib.darwinSystem {
-          system = "aarch64-darwin";
-          specialArgs = commonSpecialArgs user "aarch64-darwin";
-          modules = [
-            ./darwin.nix
-            {
-              nixpkgs.overlays = [ overlays ];
-              system.stateVersion = darwinStateVersion;
-              home-manager.users.${user.username}.home.stateVersion = homeStateVersion;
-            }
-          ];
-        };
-
-      # Build a deploy-rs node attribute set. The deploy-rs overlay trick lets
-      # the local host (which may be a different arch than the target) drive
-      # deploys without needing nix's binfmt for the target arch — the actual
-      # build still happens on the target unless remoteBuild=false.
-      mkDeployNode =
-        {
-          hostname,
-          targetSystem,
-          nixosConfig,
-          sshUser ? null,
-        }:
-        system:
-        let
-          targetPkgs = nixpkgs.legacyPackages.${targetSystem};
-          deploy-rs = import nixpkgs {
-            system = targetSystem;
-            overlays = [
-              inputs.deploy-rs.overlays.default
-              (_: super: {
-                deploy-rs = {
-                  inherit (targetPkgs) deploy-rs;
-                  lib = super.deploy-rs.lib;
-                };
-              })
-            ];
-          };
-        in
-        {
-          inherit hostname;
-          profiles.system = {
-            user = "root";
-            path = deploy-rs.deploy-rs.lib.activate.nixos nixosConfig;
-          };
-          remoteBuild =
-            !(builtins.elem system [
-              "aarch64-linux"
-              "x86_64-linux"
-            ]);
-        }
-        // nixpkgs.lib.optionalAttrs (sshUser != null) { inherit sshUser; };
+      systems = [
+        "x86_64-linux"
+        "aarch64-darwin"
+      ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      linuxPkgs = nixpkgs.legacyPackages.x86_64-linux;
     in
     {
-      nixosConfigurations.peggy = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = commonSpecialArgs user "x86_64-linux";
-        modules = [
-          { nixpkgs.overlays = [ overlays ]; }
-          ./nixos/desktop
-          ./hosts/peggy
-          inputs.minegrub-theme.nixosModules.default
-          inputs.minegrub-world-sel-theme.nixosModules.default
-        ];
+      inherit (hosts) darwinConfigurations;
+      nixosConfigurations = hosts.nixosConfigurations // {
+        # Only the base, for checking it. Not named after the host, so that `nh os switch` in here
+        # can't replace the full system with it.
+        wsl = self.lib.mkWsl [ ];
       };
 
-      # The work laptop is built from its own repository, ~/work/opswat-wsl,
-      # which adds its modules to hosts/wsl through this.
+      # The work laptop is built from its own repository, ~/work/opswat-wsl, which adds its modules to
+      # hosts/wsl through this.
       lib.mkWsl =
         modules:
-        nixpkgs.lib.nixosSystem {
+        mkHost {
           system = "x86_64-linux";
-          specialArgs = commonSpecialArgs user "x86_64-linux";
-          modules = [
-            { nixpkgs.overlays = [ overlays ]; }
-            ./hosts/wsl
-          ]
-          ++ modules;
+          modules = [ ./hosts/wsl ] ++ modules;
         };
 
-      # Only the base, for checking it. Not named after the host, so that
-      # `nh os switch` in here can't replace the full system with it.
-      nixosConfigurations.wsl = self.lib.mkWsl [ ];
+      packages.x86_64-linux = {
+        # Built with qemu, which needs boot.binfmt.emulatedSystems = [ "aarch64-linux" ] on the machine
+        # that builds it. pkgsCross would rebuild all the dependencies from source.
+        pumpkin-image = hosts.pumpkinImage;
 
-      darwinConfigurations = {
-        wonraxs-macbook-air = mkDarwin user 6 "25.11";
-        chauffeur = mkDarwin user 7 "26.05";
-        wonraxs-work-macbook = mkDarwin (
-          user
-          // {
-            username = "haiha";
-            email = "hai.ha@eastagile.com";
-          }
-        ) 6 "25.11";
-      };
-
-      nixosModules.pumpkin = {
-        imports = [
-          {
-            nixpkgs.overlays = [ overlays ];
-          }
-          # enable better hardware support for rpi4 rather than generic aarch64
-          inputs.nixos-hardware.nixosModules.raspberry-pi-4
-          opnix.nixosModules.default
-          ./hosts/pumpkin
-        ];
-      };
-
-      nixosConfigurations.pumpkin = nixpkgs.lib.nixosSystem {
-        system = "aarch64-linux";
-        specialArgs = commonSpecialArgs user "aarch64-linux";
-        modules = [
-          self.nixosModules.pumpkin
-          # We won't import the generated configuration in sd image builds
-          # because it might conflict with the image builder, e.g.:
-          # error: The option `fileSystems."/".device' has conflicting definition values
-          ./hosts/pumpkin/generated.nix
-        ];
-      };
-
-      pumpkin-image = nixpkgs.lib.nixosSystem {
-        system = "aarch64-linux";
-        specialArgs = commonSpecialArgs user "aarch64-linux";
-        modules = [
-          "${nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
-          self.nixosModules.pumpkin
-          # pi-secrets.nix is gitignored and used only when (re)flashing the SD
-          # image. Including it here forces `file:.` for the flake arg, which
-          # also drags other gitignored files into the store — acceptable for
-          # this rare bootstrap path.
-          ./pi-secrets.nix
-          { sdImage.compressImage = false; }
-        ];
-      };
-
-      # Use qemu to build the pumpkin image on x86_64-linux.
-      # Requires `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];` on the
-      # builder host (configured in hosts/peggy/configuration.nix).
-      packages.x86_64-linux.pumpkin-image = self.pumpkin-image.config.system.build.sdImage;
-
-      checks.x86_64-linux.container-apps =
-        nixpkgs.legacyPackages.x86_64-linux.callPackage ./features/container-apps/vm-test.nix
-          { inherit opnix; };
-      # pkgsCross is avoided here because it rebuilds the whole dependency
-      # chain from scratch, which takes comically long compared to binfmt.
-
-      # One-off, see hosts/yorgos/stalwart-migrate.nix.
-      packages.x86_64-linux.stalwart-to-v1 =
-        nixpkgs-unstable.legacyPackages.x86_64-linux.callPackage ./hosts/yorgos/stalwart-migrate.nix
-          {
-            secretFile =
-              self.nixosConfigurations.yorgos.config.services.onepassword-secrets.secretPaths.stalwartAdminPw;
-          };
-
-      nixosConfigurations.yorgos =
-        let
-          args = commonSpecialArgs user "x86_64-linux";
-        in
-        nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = args;
-          modules = [
-            { nixpkgs.overlays = [ overlays ]; }
-            disko.nixosModules.disko
-            opnix.nixosModules.default
-            ./hosts/yorgos
-          ];
-        };
-
-      deploy.nodes =
-        let
-          deployHosts = [
-            "aarch64-darwin"
-            "x86_64-linux"
-          ];
-          mkNodes =
+        # One-off, see hosts/yorgos/stalwart-migrate.nix.
+        stalwart-to-v1 =
+          inputs.nixpkgs-unstable.legacyPackages.x86_64-linux.callPackage ./hosts/yorgos/stalwart-migrate.nix
             {
-              targetHostname,
-              ...
-            }@node:
-            mapToAttrs deployHosts (system: "from-${system}-to-${targetHostname}") (
-              mkDeployNode (removeAttrs node [ "targetHostname" ] // { hostname = targetHostname; })
-            );
-        in
-        mkNodes {
-          targetHostname = "pumpkin";
-          targetSystem = "aarch64-linux";
-          nixosConfig = self.nixosConfigurations.pumpkin;
-        }
-        // mkNodes {
-          targetHostname = "yorgos";
-          targetSystem = "x86_64-linux";
-          sshUser = "root";
-          nixosConfig = self.nixosConfigurations.yorgos;
-        };
+              secretFile =
+                self.nixosConfigurations.yorgos.config.services.onepassword-secrets.secretPaths.stalwartAdminPw;
+            };
+      };
 
-      apps = forAllSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          mkDeployApp = target: {
-            type = "app";
-            program = pkgs.lib.getExe (
-              pkgs.writeShellScriptBin "deploy-${target}" ''
-                #!${pkgs.bash}/bin/bash
-                ${pkgs.deploy-rs}/bin/deploy .#from-${system}-to-${target} --auto-rollback false --magic-rollback false --skip-checks
-              ''
-            );
+      checks.x86_64-linux = {
+        container-apps = linuxPkgs.callPackage ./features/container-apps/vm-test.nix {
+          inherit (inputs) opnix;
+        };
+      };
+
+      deploy.nodes = deploy.mkNodes {
+        from = systems;
+        hosts = {
+          pumpkin.nixos = self.nixosConfigurations.pumpkin;
+          yorgos = {
+            nixos = self.nixosConfigurations.yorgos;
+            sshUser = "root";
           };
-        in
-        {
-          deploy-pumpkin = mkDeployApp "pumpkin";
-          deploy-yorgos = mkDeployApp "yorgos";
-        }
-      );
+        };
+      };
+      apps = forAllSystems (pkgs: {
+        deploy-pumpkin = deploy.mkApp pkgs "pumpkin";
+        deploy-yorgos = deploy.mkApp pkgs "yorgos";
+      });
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
     };
 }

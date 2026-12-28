@@ -43,4 +43,7 @@
   };
 
   users.groups.qbittorrent = { };
+
+  # Let qui's container reach the web UI
+  networking.firewall.interfaces."podman+".allowedTCPPorts = [ 10000 ];
 }
