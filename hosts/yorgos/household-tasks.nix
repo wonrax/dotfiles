@@ -64,7 +64,7 @@ in
     household-tasks-web = {
       image = "ghcr.io/wonrax/household-tasks:latest";
       # default cmd is `node serve.js`
-      ports = [ "3020:3000" ];
+      ports = [ "127.0.0.1:3020:3000" ];
       environmentFiles = [ envFilePath ];
       dependsOn = [ "household-tasks-migrate" ];
       log-driver = "journald";

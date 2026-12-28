@@ -48,7 +48,7 @@
     image = "ghcr.io/wonrax/wrx-sh-api:latest";
     workdir = "/";
     ports = [
-      "3000:3000"
+      "127.0.0.1:3000:3000"
     ];
     environmentFiles = [
       "/etc/wrx-sh/.env"

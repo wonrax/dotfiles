@@ -31,6 +31,7 @@
 
   networking.hostName = "yorgos";
   networking.domain = "wrx.sh";
+  dotfiles.tailnet.ip = "100.77.117.63";
 
   networking = {
     interfaces.enp1s0.ipv6.addresses = [
@@ -55,7 +56,6 @@
     efiInstallAsRemovable = true;
   };
 
-  services.openssh.enable = true;
   services.cockpit = {
     enable = true;
     settings = {

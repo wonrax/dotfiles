@@ -21,6 +21,7 @@ in
 {
   imports = [
     inputs.home-manager.nixosModules.home-manager
+    ../features/tailnet/nixos.nix
   ];
 
   options.server = {
@@ -130,6 +131,15 @@ in
     # Allow tailscale to figure out direct connections on hard networks
     # https://tailscale.com/kb/1082/firewall-ports#my-devices-are-using-a-relay-what-can-i-do-to-help-them-connect-peer-to-peer
     networking.firewall.allowedUDPPorts = [ 41641 ];
+
+    # Keys only. Tailscale SSH (above) doesn't go through sshd.
+    services.openssh = {
+      enable = true;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
+    };
 
     security.sudo.extraRules = [
       {

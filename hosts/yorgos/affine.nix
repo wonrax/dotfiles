@@ -90,7 +90,7 @@ in
     affine = {
       image = "ghcr.io/toeverything/affine:stable";
       autoStart = true;
-      ports = [ "3010:3010" ];
+      ports = [ "127.0.0.1:3010:3010" ];
       environmentFiles = [ envFilePath ];
       environment = {
         REDIS_SERVER_HOST = "affine-redis";

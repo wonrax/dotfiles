@@ -134,7 +134,6 @@ in
   home-manager.users.${user.username}.home.stateVersion = "25.05";
   home-manager.useGlobalPkgs = true;
 
-  services.openssh.enable = true;
 
   networking.networkmanager = {
     enable = true;
@@ -186,6 +185,7 @@ in
     };
 
   networking.hostName = "pumpkin";
+  dotfiles.tailnet.ip = "100.92.183.69";
 
   # Pin the flake registry's `nixpkgs` to the system's nixpkgs so ephemeral
   # `nix run nixpkgs#...` invocations resolve to the already-cached rev.

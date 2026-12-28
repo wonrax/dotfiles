@@ -32,7 +32,7 @@
       RAG_EMBEDDING_ENGINE = "ollama";
     };
     ports = [
-      "8080:8080"
+      "127.0.0.1:8080:8080"
     ];
     volumes = [
       "/var/open-webui/data:/app/backend/data:rw"

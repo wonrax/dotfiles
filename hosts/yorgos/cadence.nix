@@ -70,7 +70,7 @@ in
     cadence-web = {
       image = "ghcr.io/wonrax/cadence:latest";
       # default cmd is `node serve.js`
-      ports = [ "3021:3000" ];
+      ports = [ "127.0.0.1:3021:3000" ];
       environmentFiles = [ envFilePath ];
       dependsOn = [ "cadence-migrate" ];
       log-driver = "journald";
