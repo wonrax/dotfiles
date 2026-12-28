@@ -8,7 +8,7 @@
 }:
 let
   # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and DISCORD_TOKEN
-  envFile = "/etc/wrx-sh/.env";
+  envFile = config.services.onepassword-secrets.secretPaths.wrxSh;
 
   bucketName = "wrx-sh";
   region = "ap-east-1";
@@ -89,6 +89,7 @@ in
     description = "Daily PostgreSQL backup to S3";
     after = [
       "network-online.target"
+      "opnix-secrets.service"
       "postgresql.target"
     ];
     wants = [ "network-online.target" ];

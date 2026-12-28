@@ -9,6 +9,7 @@ in
     description = "Post new GitHub profile views to Discord";
     after = [
       "network-online.target"
+      "opnix-secrets.service"
       "postgresql.service"
     ];
     wants = [ "network-online.target" ];
@@ -21,7 +22,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = "postgres";
-      EnvironmentFile = "/etc/wrx-sh/.env"; # DISCORD_TOKEN
+      EnvironmentFile = config.services.onepassword-secrets.secretPaths.wrxSh; # DISCORD_TOKEN
       StateDirectory = "github-profile-views";
     };
     script = ''

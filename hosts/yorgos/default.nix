@@ -15,6 +15,7 @@
 
     ./postgres.nix
     ./caddy.nix
+    ./vector.nix
     ./website.nix
     ./discord-sandbox.nix
     ./open-webui.nix
@@ -69,11 +70,6 @@
   users.users.root.openssh.authorizedKeys.keys = [
     user.ssh-pub-key
   ];
-
-  dotfiles.vector = {
-    enable = true;
-    environmentFile = "/etc/vector/.env";
-  };
 
   system.stateVersion = "25.05";
   home-manager.users.${user.username}.home.stateVersion = "25.05";

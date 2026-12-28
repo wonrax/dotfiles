@@ -1,8 +1,5 @@
 # wrx.sh. The website repository deploys it: its workflow pulls the images, then restarts
 # podman-compose-wrx-sh-root.target.
-let
-  envFile = "/etc/wrx-sh/.env";
-in
 {
   systemd.tmpfiles.rules = [
     "d /etc/wrx-sh/www/wrx.sh 0775 root root -"
@@ -12,6 +9,8 @@ in
   dotfiles.containerApps.wrx-sh = {
     image = "ghcr.io/wonrax/wrx-sh-api:latest";
     autoUpdate = false;
+    # Also has what db-backup.nix and wrx-sh-jobs.nix need
+    secret = "op://host-yorgos/wrx-sh/envfile";
     network = "wrx-sh_default";
     postgres.enable = true;
 
@@ -19,7 +18,6 @@ in
       schema-migrator = {
         kind = "migration";
         image = "ghcr.io/wonrax/wrx-sh-migrator:latest";
-        environmentFiles = [ envFile ];
       };
 
       wrx-sh-api = {
@@ -28,7 +26,6 @@ in
           container = 3000;
         };
         workdir = "/";
-        environmentFiles = [ envFile ];
         environment = {
           HOME = "/"; # hf-hub needs one
           # The Discord bot's sandboxes, set up in discord-sandbox.nix

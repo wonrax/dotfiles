@@ -44,7 +44,7 @@ let
         description = ''
           - service: keeps running, and is updated when its image is.
           - backing: a service that the app itself needs, such as Redis. It starts before the
-            migrations and doesn't get the app's secret.
+            migrations.
           - migration: runs to completion before every start of the app's services. That includes the
             restart after an image update, so new code never meets an old schema. The services don't
             start if it fails.
@@ -87,7 +87,7 @@ let
         type = types.nullOr types.str;
         default = null;
         example = "op://my-vault/shop/envfile";
-        description = "1Password reference to an environment file for all the containers.";
+        description = "1Password reference to an environment file for the services and migrations.";
       };
       network = mkOption {
         type = types.nullOr types.str;
@@ -126,6 +126,13 @@ let
       "backing"
     ];
 
+  getsSecret =
+    container:
+    lib.elem container.kind [
+      "service"
+      "migration"
+    ];
+
   mkContainer =
     appName: app: _: container:
     lib.mkMerge [
@@ -137,7 +144,7 @@ let
           container.port != null
         ) "127.0.0.1:${toString container.port.host}:${toString container.port.container}";
         environmentFiles = lib.optional (
-          app.secret != null && container.kind != "backing"
+          app.secret != null && getsSecret container
         ) config.services.onepassword-secrets.secretPaths.${secretName appName};
         dependsOn =
           lib.optionals (container.kind != "backing") (namesOf "backing" app)
@@ -231,7 +238,7 @@ in
           # Only the services: restarting one runs the migrations too
           services = lib.mapAttrs' (
             name: container: lib.nameValuePair "podman-${name}" { restart = container.kind == "service"; }
-          ) (lib.filterAttrs (_: container: container.kind != "backing") app.containers);
+          ) (lib.filterAttrs (_: getsSecret) app.containers);
         };
       }
     );

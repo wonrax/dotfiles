@@ -1,12 +1,12 @@
 # Open WebUI, at https://c.wrx.sh.
 {
   systemd.tmpfiles.rules = [
-    "d /etc/open-webui 0774 root root -"
     "d /var/open-webui/data 0774 root root -"
   ];
 
   dotfiles.containerApps.open-webui = {
     image = "ghcr.io/open-webui/open-webui:main";
+    secret = "op://host-yorgos/open-webui/envfile"; # see open-webui.env.template
     postgres.enable = true;
 
     containers.open-webui = {
@@ -14,7 +14,6 @@
         host = 8080;
         container = 8080;
       };
-      environmentFiles = [ "/etc/open-webui/.env" ]; # see open-webui.env.template
       environment = {
         ENV = "prod";
         WEBUI_AUTH = "true";
