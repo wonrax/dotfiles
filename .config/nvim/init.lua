@@ -52,6 +52,23 @@ vim.opt.showmode = false
 --  See `:help 'clipboard'`
 vim.opt.clipboard = 'unnamedplus'
 
+-- A Rex server on Linux runs without a display, so Neovim finds no clipboard tool.
+-- Copy with OSC 52, which Rex passes to the machine its app runs on.
+if vim.env.TERM_PROGRAM == 'rex' and vim.fn.has 'mac' == 0 and not vim.env.WAYLAND_DISPLAY then
+  local osc52 = require 'vim.ui.clipboard.osc52'
+
+  -- Paste what was last yanked in here. To paste from outside, use the terminal's own paste.
+  local function paste()
+    return { vim.split(vim.fn.getreg '"', '\n'), vim.fn.getregtype '"' }
+  end
+
+  vim.g.clipboard = {
+    name = 'OSC 52 (copy only)',
+    copy = { ['+'] = osc52.copy '+', ['*'] = osc52.copy '*' },
+    paste = { ['+'] = paste, ['*'] = paste },
+  }
+end
+
 -- Enable break indent
 vim.opt.breakindent = true
 
