@@ -2,8 +2,17 @@
 {
   xdg.configFile.nvim = config.lib.dotfiles.link ".config/nvim";
 
-  # nvim-treesitter compiles its parsers with this and a C compiler
-  home.packages = [ pkgs.tree-sitter ];
+  home.packages = with pkgs; [
+    # Language servers, enabled in .config/nvim/lua/plugins/lsp-config.lua
+    ltex-ls-plus
+    lua-language-server
+    nil
+    typescript-language-server
+    vscode-langservers-extracted # jsonls
+
+    # nvim-treesitter compiles its parsers with this and a C compiler
+    tree-sitter
+  ];
 
   # libsqlite3 for smart-open (sqlite.lua through LuaJIT's FFI), which finds it in
   # .config/nvim/lua/plugins/smart-open.lua via vim.g.sqlite_clib_path.
