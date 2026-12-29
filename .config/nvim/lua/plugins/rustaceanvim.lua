@@ -2,7 +2,7 @@ return {
   {
     -- More advanced LSP support for Rust
     'mrcjkb/rustaceanvim',
-    tag = 'v8.0.5', -- v4 requires neovim 0.12
+    version = '^9',
 
     init = function()
       local defaults = {

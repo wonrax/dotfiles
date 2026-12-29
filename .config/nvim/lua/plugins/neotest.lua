@@ -5,7 +5,7 @@ return {
       'nvim-neotest/nvim-nio',
       {
         'mrcjkb/neotest-haskell',
-        tag = 'v3.0.1', -- v4 requires neovim 0.12
+        version = '^4',
       }
     },
     config = function()

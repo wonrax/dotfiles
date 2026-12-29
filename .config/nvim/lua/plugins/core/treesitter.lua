@@ -1,10 +1,12 @@
 return {
   { -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
-    branch = 'master',
+    branch = 'main',
+    lazy = false, -- It doesn't support lazy loading
     build = ':TSUpdate',
-    opts = {
-      ensure_installed = {
+    config = function()
+      -- Does nothing for parsers that are already installed
+      require('nvim-treesitter').install {
         'bash',
         'html',
         'lua',
@@ -24,41 +26,34 @@ return {
         'nix',
         'markdown',
         'markdown_inline',
-      },
-      -- Autoinstall languages that are not installed
-      auto_install = false,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-      incremental_selection = {
-        enable = true,
-        keymaps = {
-          node_incremental = 'v',
-          node_decremental = 'V',
-        },
-      },
-    },
-    config = function(_, opts)
-      -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-
-      -- Prefer git instead of curl in order to improve connectivity in some environments
-      require('nvim-treesitter.install').prefer_git = true
-      ---@diagnostic disable-next-line: missing-fields
-      require('nvim-treesitter.configs').setup(opts)
+      }
 
       vim.treesitter.language.register('markdown', 'mdx')
 
-      -- There are additional nvim-treesitter modules that you can use to interact
-      -- with nvim-treesitter. You should go explore a few and see what interests you:
-      --
-      --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-      --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-      --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('treesitter-start', { clear = true }),
+        callback = function(event)
+          -- Fails when there is no parser for this filetype
+          if not pcall(vim.treesitter.start, event.buf) then
+            return
+          end
+
+          local lang = vim.treesitter.language.get_lang(event.match)
+          if lang and vim.treesitter.query.get(lang, 'indents') then
+            vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+
+          -- Grow and shrink the selection by syntax node. Neovim's own mappings for
+          -- this are `an` and `in`, which mini.ai replaces, so call what they call.
+          local select = require 'vim.treesitter._select'
+          vim.keymap.set('x', 'v', function()
+            select.select_parent(vim.v.count1)
+          end, { buffer = event.buf, desc = 'Grow selection to the parent node' })
+          vim.keymap.set('x', 'V', function()
+            select.select_child(vim.v.count1)
+          end, { buffer = event.buf, desc = 'Shrink selection to the child node' })
+        end,
+      })
     end,
   },
 }
