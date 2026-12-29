@@ -33,6 +33,7 @@ rex = {
   session = {
     view = function() return view end,
     resize_pane = function(args) resized = args; return {} end,
+    resize_layer = function(args) resized = args; return {} end,
     focus_direction = function(args) focused_dir = args.direction; return {} end,
   },
 }
@@ -208,5 +209,41 @@ for _, block_id in ipairs({ "a", "b" }) do
   press("ctrl+alt+j", block_id)
   assert(resized.ratio == 0.55)
 end
+
+-- At the edge of the tab, resizing works on the other side instead
+layout("a")
+press("resize/h", "a"); assert(resized.ratio == 0.45, "a has no left border, so its right one moves left")
+press("resize/l", "a"); assert(resized.ratio == 0.55)
+press("resize/l", "b"); assert(resized.ratio == 0.55, "b has no right border, so its left one moves right")
+press("resize/shift+h", "a"); assert(resized.ratio == 0.55)
+
+-- The pane decides the tab, not the shared active_window_id
+table.insert(view.windows, { window_id = "other", layers = { { kind = "tiled", blocks = { { block_id = "z" } }, layout = { block_id = "z" } } } })
+view.active_window_id = "other"
+resized = nil
+press("resize/h", "b"); assert(resized and resized.ratio == 0.45)
+resized = nil
+press("resize/h", "z"); assert(not resized, "a lone tiled pane has nothing to resize")
+closed_window = nil
+assert(press("tmux/x", "b")[2].name == "pane.close" and not closed_window, "must not close another client's tab")
+
+-- Floating panes
+local float = { layer_id = "l", kind = "floating", blocks = { { block_id = "f" } }, layout = { block_id = "f" } }
+table.insert(view.windows[1].layers, float)
+local function float_after(key, x, y, w, h)
+  float.bounds, resized = { x, y, w, h }, nil
+  press(key, "f")
+  local out = {}
+  for i, v in ipairs(resized and resized.bounds or {}) do out[i] = ("%.3f"):format(v) end
+  return table.concat(out, " ")
+end
+assert(float_after("resize/h", 0.3, 0.3, 0.4, 0.4) == "0.250 0.300 0.450 0.400")
+assert(float_after("resize/l", 0.3, 0.3, 0.4, 0.4) == "0.300 0.300 0.450 0.400")
+assert(float_after("resize/k", 0.3, 0.3, 0.4, 0.4) == "0.300 0.250 0.400 0.450")
+assert(float_after("resize/j", 0.3, 0.3, 0.4, 0.4) == "0.300 0.300 0.400 0.450")
+assert(float_after("resize/shift+l", 0.3, 0.3, 0.4, 0.4) == "0.300 0.300 0.350 0.400")
+assert(float_after("resize/h", 0, 0.3, 0.4, 0.4) == "0.000 0.300 0.350 0.400", "at the left edge the right side shrinks")
+assert(float_after("resize/=", 0.3, 0.3, 0.4, 0.4) == "0.275 0.275 0.450 0.450")
+assert(float_after("resize/-", 0.3, 0.3, 0.1, 0.1) == "", "floats keep a minimum size")
 
 print("Rex bindings: modes, scroll/copy mode, floating toggles, vim navigator, and resize checks passed")
