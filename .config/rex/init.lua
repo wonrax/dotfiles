@@ -455,6 +455,10 @@ for _, key in ipairs({ "right", "down", "l", "j" }) do bind("tab/" .. key, "clie
 -- a picker), so step back through the server's focus history to the most
 -- recent block outside the current tab. The client is then told to show the
 -- tab, since it doesn't follow server-side focus.
+-- client.tab.goto counts tabs across every session while the app shows its
+-- sidebar. These indexes are per session, so the app's config.ini needs:
+--   [interface.tabs]
+--   goto_current_session = true
 local function toggle_tab(leave_mode)
   return action("zellij_toggle_tab" .. (leave_mode and "_and_leave" or ""), "Go to previous tab", function(ctx)
     if leave_mode then rex.client.queue("client.mode.exit_all") end
