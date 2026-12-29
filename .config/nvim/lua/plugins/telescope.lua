@@ -77,8 +77,11 @@ return {
           smart_open = {
             -- Default ignore patterns include too many things that I want to
             -- see so I'm going to disable them here.
+            -- A glob containing a slash only matches from the top directory, so
+            -- this needs the leading **/ to also cover nested repos. The rest is
+            -- up to .gitignore, or .ignore in folders that aren't git repos.
             ignore_patterns = {
-              '*.git/*',
+              '**/.git/**',
             },
           },
         },

@@ -20,6 +20,9 @@ return {
     end,
     dependencies = {
       'kkharji/sqlite.lua',
+      -- Without this smart-open silently scores every path in plain Lua, which
+      -- lags on big directories.
+      'nvim-telescope/telescope-fzy-native.nvim',
     },
   },
 }
