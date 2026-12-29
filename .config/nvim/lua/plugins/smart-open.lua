@@ -4,7 +4,7 @@ return {
     'danielfalk/smart-open.nvim',
     branch = '0.3.x',
     init = function()
-      -- LIBSQLITE is exported by home-manager (home/desktop.nix) so sqlite.lua
+      -- LIBSQLITE is exported by home-manager (features/neovim/home.nix) so sqlite.lua
       -- can find libsqlite3 without relying on nix-ld / DYLD_LIBRARY_PATH.
       if vim.env.LIBSQLITE then
         vim.g.sqlite_clib_path = vim.env.LIBSQLITE
