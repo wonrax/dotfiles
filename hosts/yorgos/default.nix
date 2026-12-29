@@ -27,8 +27,6 @@
     ./cadence.nix
     ./send2ereader.nix
     ./bookorbit.nix
-    ./hermes-tg-proxy.nix
-    ./hermes
   ];
 
   networking.hostName = "yorgos";

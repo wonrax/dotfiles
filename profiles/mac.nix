@@ -7,7 +7,6 @@
 }:
 {
   imports = [
-    ../features/hermes/mac
     ../features/log-rotation/darwin.nix
     ../features/musubi/darwin.nix
     ../features/onepassword/darwin.nix
