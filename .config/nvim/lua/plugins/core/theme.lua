@@ -1,22 +1,15 @@
+local colorscheme_file = vim.fn.stdpath 'state' .. '/current_colorscheme'
+
+-- Every open Neovim saves at the same moment when the system theme changes. Renaming a
+-- finished file into place keeps them from writing over parts of each other's text.
 local function save_current_colorscheme()
-  local colorscheme = vim.g.colors_name
-
-  local fp = vim.fn.stdpath 'state'
-  local fn = 'current_colorscheme'
-
-  local f = io.open(fp .. '/' .. fn, 'w')
-  if not f then
-    error('Could not open file for writing: ' .. fp .. '/' .. fn)
-  end
-
-  f:write(colorscheme)
+  local tmp = colorscheme_file .. '.' .. vim.fn.getpid()
+  vim.fn.writefile({ vim.g.colors_name }, tmp)
+  assert(vim.uv.fs_rename(tmp, colorscheme_file))
 end
 
 local function load_last_colorscheme()
-  local fp = vim.fn.stdpath 'state'
-  local fn = 'current_colorscheme'
-
-  local f = io.open(fp .. '/' .. fn, 'r')
+  local f = io.open(colorscheme_file, 'r')
   if not f then
     return
   end
@@ -24,11 +17,10 @@ local function load_last_colorscheme()
   local colorscheme = f:read()
   f:close()
 
-  if not colorscheme then
-    return
+  -- If the saved name is bad, auto-dark-mode sets the right colorscheme in a moment
+  if colorscheme then
+    pcall(vim.cmd.colorscheme, colorscheme)
   end
-
-  vim.cmd('colorscheme ' .. colorscheme)
 end
 
 return {
